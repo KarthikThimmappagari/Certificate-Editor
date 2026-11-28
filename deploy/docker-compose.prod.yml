@@ -1,0 +1,47 @@
+# Production on a single server (any VPS with Docker): Caddy terminates HTTPS with an automatic
+# Let's Encrypt certificate, the app runs the published image, PostgreSQL keeps its data on a volume.
+#   cp ../.env.example .env   # fill it in
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+    restart: unless-stopped
+
+  app:
+    image: ${APP_IMAGE}
+    env_file: .env
+    environment:
+      STORAGE_LOCAL_DIR: /app/data/files
+    volumes:
+      - app-files:/app/data
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: certeditor
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d certeditor"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
+  app-files:
+  db-data:

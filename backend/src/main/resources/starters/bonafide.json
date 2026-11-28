@@ -1,0 +1,309 @@
+{
+ "key": "bonafide",
+ "order": 4,
+ "name": "Bonafide Certificate",
+ "category": "bonafide",
+ "description": "Confirms that a student is enrolled, for scholarships, bank accounts or travel.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "PORTRAIT",
+   "margin": [
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "theme": {
+   "fontFamily": "'Times New Roman', Times, serif",
+   "fontSize": 14,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "solid",
+    "width": 1.5,
+    "color": "#444444",
+    "padding": 8,
+    "radius": 0,
+    "fullHeight": true
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "s59",
+    "name": "Certificate",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "s53",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 5
+      },
+      "props": {
+       "layout": "logo-left",
+       "logoSource": "org",
+       "logoHeightMm": 22,
+       "name": "{{org.name}}",
+       "nameSize": 24,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{org.address}}",
+        "{{#if org.phone}}Ph: {{org.phone}}{{/if}}  {{org.email}}  {{org.website}}"
+       ],
+       "lineSize": 11,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1.5,
+       "ruleColor": "#444444"
+      }
+     },
+     {
+      "id": "s54",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 6
+      },
+      "props": {
+       "text": "BONAFIDE CERTIFICATE",
+       "subtitle": "",
+       "size": 20,
+       "underline": true,
+       "color": "",
+       "letterSpacing": 2
+      }
+     },
+     {
+      "id": "s52",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "gapMm": 4,
+       "columns": [
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "s50",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "bold": true
+           },
+           "props": {
+            "text": "No: {{certificate.number}}",
+            "highlightValues": "none",
+            "lineHeight": 1.4,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "s51",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "bold": true,
+            "align": "right"
+           },
+           "props": {
+            "text": "Date: {{formatDate certificate.issueDate \"dd-MM-yyyy\"}}",
+            "highlightValues": "none",
+            "lineHeight": 1.4,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "s55",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "justify",
+       "marginBottomMm": 3,
+       "fontSize": 15
+      },
+      "props": {
+       "text": "This is to certify that **{{recipientName}}**, {{lower relation}} of {{parentName}}, bearing admission number **{{enrolmentNo}}**, is a bonafide student of this institution, studying in **{{className}}** during the academic year **{{academicYear}}**.{{#if dateOfBirth}} As per our records, the date of birth is {{formatDate dateOfBirth \"dd-MM-yyyy\"}} ({{dateInWords dateOfBirth}}).{{/if}}\n\nTo the best of our knowledge the student bears a good moral character.\n\nThis certificate is issued on request for the purpose of **{{purpose}}**.",
+       "highlightValues": "none",
+       "lineHeight": 2,
+       "italic": false,
+       "justify": true
+      }
+     },
+     {
+      "id": "s58",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 8
+      },
+      "props": {
+       "gapMm": 4,
+       "columns": [
+        {
+         "widthPct": 40,
+         "blocks": [
+          {
+           "id": "s56",
+           "type": "qr",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "sizeMm": 22,
+            "align": "left",
+            "caption": "Scan to verify"
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 60,
+         "blocks": [
+          {
+           "id": "s57",
+           "type": "signatures",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "gapMm": 18,
+            "line": false,
+            "align": "right",
+            "items": [
+             {
+              "label": "Principal",
+              "name": "",
+              "imageData": "",
+              "imageAsset": ""
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [
+  {
+   "key": "recipientName",
+   "label": "Student name",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 120
+  },
+  {
+   "key": "relation",
+   "label": "Son / daughter / ward",
+   "type": "select",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Son",
+   "options": [
+    "Son",
+    "Daughter",
+    "Ward"
+   ]
+  },
+  {
+   "key": "parentName",
+   "label": "Parent / guardian name",
+   "type": "text",
+   "required": true,
+   "disclose": false,
+   "maxLength": 120
+  },
+  {
+   "key": "enrolmentNo",
+   "label": "Admission / enrolment no.",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 40
+  },
+  {
+   "key": "className",
+   "label": "Class / course",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 60
+  },
+  {
+   "key": "academicYear",
+   "label": "Academic year",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "help": "e.g. 2026-27",
+   "maxLength": 20
+  },
+  {
+   "key": "dateOfBirth",
+   "label": "Date of birth",
+   "type": "date",
+   "required": false,
+   "disclose": false
+  },
+  {
+   "key": "purpose",
+   "label": "Purpose",
+   "type": "text",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Scholarship",
+   "maxLength": 120
+  }
+ ],
+ "testData": {
+  "recipientName": "Priya Nair",
+  "relation": "Daughter",
+  "parentName": "Suresh Nair",
+  "enrolmentNo": "ADM-2019-0412",
+  "className": "Class X",
+  "academicYear": "2026-27",
+  "dateOfBirth": "2011-04-23",
+  "purpose": "Scholarship application"
+ }
+}

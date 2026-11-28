@@ -1,0 +1,65 @@
+package app.certeditor.auth;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Sends e-mail through SMTP when MAIL_HOST is set. Without it (local runs) the message, including
+ * any link, is written to the log instead so sign-in flows still work end to end.
+ */
+@Component
+public class Mailer {
+    private static final Logger log = LoggerFactory.getLogger(Mailer.class);
+
+    public record Sent(String to, String subject, String body) { }
+
+    private final ObjectProvider<JavaMailSender> sender;
+    private final String host;
+    private final String from;
+    private final Deque<Sent> recent = new ArrayDeque<>();
+
+    public Mailer(ObjectProvider<JavaMailSender> sender, @Value("${spring.mail.host:}") String host,
+                  @Value("${app.mail-from}") String from) {
+        this.sender = sender;
+        this.host = host;
+        this.from = from;
+    }
+
+    public void send(String to, String subject, String body) {
+        synchronized (recent) {
+            recent.addFirst(new Sent(to, subject, body));
+            while (recent.size() > 20) recent.removeLast();
+        }
+        JavaMailSender s = host == null || host.isBlank() ? null : sender.getIfAvailable();
+        if (s == null) {
+            log.info("E-mail (SMTP not configured) to={} subject={}\n{}", to, subject, body);
+            return;
+        }
+        try {
+            SimpleMailMessage m = new SimpleMailMessage();
+            m.setFrom(from);
+            m.setTo(to);
+            m.setSubject(subject);
+            m.setText(body);
+            s.send(m);
+        } catch (Exception e) {
+            log.warn("Could not send e-mail to {}: {}", to, e.getMessage());
+        }
+    }
+
+    public boolean configured() { return host != null && !host.isBlank(); }
+
+    /** Most recent messages (newest first); used by tests and the local setup. */
+    public List<Sent> recent() {
+        synchronized (recent) { return List.copyOf(recent); }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "certeditor-local",
+      "credentials": [{ "accessKey": "certeditor", "secretKey": "certeditor-local-secret" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

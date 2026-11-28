@@ -1,0 +1,140 @@
+{
+ "key": "blank",
+ "order": 0,
+ "name": "Blank certificate",
+ "category": "other",
+ "description": "An empty landscape page with a title and a name field.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "LANDSCAPE",
+   "margin": [
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "theme": {
+   "fontFamily": "Georgia, serif",
+   "fontSize": 14,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "none",
+    "width": 2,
+    "color": "#333333",
+    "padding": 6,
+    "radius": 0,
+    "fullHeight": false
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "s5",
+    "name": "Page 1",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "s1",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 2
+      },
+      "props": {
+       "layout": "logo-center",
+       "logoSource": "org",
+       "logoHeightMm": 20,
+       "name": "{{org.name}}",
+       "nameSize": 24,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [],
+       "lineSize": 11,
+       "showPhoto": false,
+       "rule": false,
+       "ruleThickness": 1,
+       "ruleColor": "#444444"
+      }
+     },
+     {
+      "id": "s2",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "CERTIFICATE",
+       "subtitle": "",
+       "size": 32,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 2
+      }
+     },
+     {
+      "id": "s3",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "center",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "This is to certify that",
+       "highlightValues": "bold",
+       "lineHeight": 1.8,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "s4",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "{{recipientName}}",
+       "subtitle": "",
+       "size": 28,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [
+  {
+   "key": "recipientName",
+   "label": "Recipient name",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 120
+  }
+ ],
+ "testData": {
+  "recipientName": "Jane Doe"
+ }
+}

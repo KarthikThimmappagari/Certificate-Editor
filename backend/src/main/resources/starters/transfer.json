@@ -1,0 +1,433 @@
+{
+ "key": "transfer",
+ "order": 6,
+ "name": "Transfer Certificate",
+ "category": "transfer",
+ "description": "School leaving / transfer certificate with the standard numbered particulars.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "PORTRAIT",
+   "margin": [
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "theme": {
+   "fontFamily": "'Times New Roman', Times, serif",
+   "fontSize": 13,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "solid",
+    "width": 1.5,
+    "color": "#444444",
+    "padding": 8,
+    "radius": 0,
+    "fullHeight": true
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "s74",
+    "name": "Certificate",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "s67",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 5
+      },
+      "props": {
+       "layout": "logo-left",
+       "logoSource": "org",
+       "logoHeightMm": 22,
+       "name": "{{org.name}}",
+       "nameSize": 24,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{org.address}}",
+        "{{#if org.phone}}Ph: {{org.phone}}{{/if}}  {{org.email}}  {{org.website}}"
+       ],
+       "lineSize": 11,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1.5,
+       "ruleColor": "#444444"
+      }
+     },
+     {
+      "id": "s68",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "text": "TRANSFER CERTIFICATE",
+       "subtitle": "",
+       "size": 20,
+       "underline": true,
+       "color": "",
+       "letterSpacing": 2
+      }
+     },
+     {
+      "id": "s52",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "gapMm": 4,
+       "columns": [
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "s50",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "bold": true
+           },
+           "props": {
+            "text": "No: {{certificate.number}}",
+            "highlightValues": "none",
+            "lineHeight": 1.4,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "s51",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "bold": true,
+            "align": "right"
+           },
+           "props": {
+            "text": "Date: {{formatDate certificate.issueDate \"dd-MM-yyyy\"}}",
+            "highlightValues": "none",
+            "lineHeight": 1.4,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "s69",
+      "type": "fields",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "columns": 1,
+       "labelWidthPct": 45,
+       "separator": ":",
+       "valueStyle": "dotted",
+       "labelBold": false,
+       "bordered": false,
+       "items": [
+        {
+         "label": "1. Name of the pupil",
+         "value": "recipientName"
+        },
+        {
+         "label": "2. Parent / guardian name",
+         "value": "parentName"
+        },
+        {
+         "label": "3. Nationality",
+         "value": "nationality"
+        },
+        {
+         "label": "4. Date of birth (in figures and words)",
+         "value": "{{formatDate dateOfBirth \"dd-MM-yyyy\"}} ({{dateInWords dateOfBirth}})"
+        },
+        {
+         "label": "5. Admission number",
+         "value": "enrolmentNo"
+        },
+        {
+         "label": "6. Date of admission",
+         "value": "{{formatDate admissionDate \"dd-MM-yyyy\"}}"
+        },
+        {
+         "label": "7. Class in which the pupil last studied",
+         "value": "lastClass"
+        },
+        {
+         "label": "8. Qualified for promotion",
+         "value": "promotion"
+        },
+        {
+         "label": "9. All dues paid",
+         "value": "duesPaid"
+        },
+        {
+         "label": "10. Date of leaving",
+         "value": "{{formatDate leavingDate \"dd-MM-yyyy\"}}"
+        },
+        {
+         "label": "11. Reason for leaving",
+         "value": "reason"
+        },
+        {
+         "label": "12. General conduct",
+         "value": "conduct"
+        },
+        {
+         "label": "13. Remarks",
+         "value": "remarks"
+        }
+       ]
+      }
+     },
+     {
+      "id": "s70",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3,
+       "fontSize": 13
+      },
+      "props": {
+       "text": "Certified that the above information is in accordance with the school register.",
+       "highlightValues": "none",
+       "lineHeight": 1.6,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "s73",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 8
+      },
+      "props": {
+       "gapMm": 4,
+       "columns": [
+        {
+         "widthPct": 40,
+         "blocks": [
+          {
+           "id": "s71",
+           "type": "qr",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "sizeMm": 22,
+            "align": "left",
+            "caption": "Scan to verify"
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 60,
+         "blocks": [
+          {
+           "id": "s72",
+           "type": "signatures",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "gapMm": 18,
+            "line": false,
+            "align": "right",
+            "items": [
+             {
+              "label": "Principal",
+              "name": "",
+              "imageData": "",
+              "imageAsset": ""
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [
+  {
+   "key": "recipientName",
+   "label": "Pupil name",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 120
+  },
+  {
+   "key": "parentName",
+   "label": "Parent / guardian name",
+   "type": "text",
+   "required": true,
+   "disclose": false,
+   "maxLength": 120
+  },
+  {
+   "key": "nationality",
+   "label": "Nationality",
+   "type": "text",
+   "required": false,
+   "disclose": false,
+   "defaultValue": "Indian",
+   "maxLength": 40
+  },
+  {
+   "key": "dateOfBirth",
+   "label": "Date of birth",
+   "type": "date",
+   "required": true,
+   "disclose": false
+  },
+  {
+   "key": "enrolmentNo",
+   "label": "Admission number",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 40
+  },
+  {
+   "key": "admissionDate",
+   "label": "Date of admission",
+   "type": "date",
+   "required": true,
+   "disclose": false
+  },
+  {
+   "key": "lastClass",
+   "label": "Class last studied",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 40
+  },
+  {
+   "key": "promotion",
+   "label": "Qualified for promotion",
+   "type": "select",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Yes",
+   "options": [
+    "Yes",
+    "No",
+    "Not applicable"
+   ]
+  },
+  {
+   "key": "duesPaid",
+   "label": "All dues paid",
+   "type": "select",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Yes",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "key": "leavingDate",
+   "label": "Date of leaving",
+   "type": "date",
+   "required": true,
+   "disclose": true
+  },
+  {
+   "key": "reason",
+   "label": "Reason for leaving",
+   "type": "text",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Parent's request",
+   "maxLength": 200
+  },
+  {
+   "key": "conduct",
+   "label": "General conduct",
+   "type": "select",
+   "required": true,
+   "disclose": false,
+   "defaultValue": "Good",
+   "options": [
+    "Excellent",
+    "Very Good",
+    "Good",
+    "Satisfactory"
+   ]
+  },
+  {
+   "key": "remarks",
+   "label": "Remarks",
+   "type": "text",
+   "required": false,
+   "disclose": false,
+   "maxLength": 300
+  }
+ ],
+ "testData": {
+  "recipientName": "Fatima Khan",
+  "parentName": "Imran Khan",
+  "nationality": "Indian",
+  "dateOfBirth": "2010-11-02",
+  "enrolmentNo": "ADM-2015-0333",
+  "admissionDate": "2015-06-10",
+  "lastClass": "Class X",
+  "promotion": "Yes",
+  "duesPaid": "Yes",
+  "leavingDate": "2026-04-30",
+  "reason": "Relocation",
+  "conduct": "Excellent",
+  "remarks": ""
+ }
+}

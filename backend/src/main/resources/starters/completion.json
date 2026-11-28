@@ -1,0 +1,423 @@
+{
+ "key": "completion",
+ "order": 3,
+ "name": "Course Completion Certificate",
+ "category": "completion",
+ "description": "Two pages: the certificate, and an optional course outline page that prints only when an outline is given.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "LANDSCAPE",
+   "margin": [
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "theme": {
+   "fontFamily": "'Trebuchet MS', sans-serif",
+   "fontSize": 14,
+   "textColor": "#222222",
+   "primaryColor": "#0f7285",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "double",
+    "width": 6,
+    "color": "#0f7285",
+    "padding": 10,
+    "radius": 0,
+    "fullHeight": true
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "s45",
+    "name": "Certificate",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "s32",
+      "type": "spacer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "heightMm": 8
+      }
+     },
+     {
+      "id": "s33",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 2
+      },
+      "props": {
+       "layout": "logo-center",
+       "logoSource": "org",
+       "logoHeightMm": 20,
+       "name": "{{org.name}}",
+       "nameSize": 24,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [],
+       "lineSize": 11,
+       "showPhoto": false,
+       "rule": false,
+       "ruleThickness": 1,
+       "ruleColor": "#444444"
+      }
+     },
+     {
+      "id": "s34",
+      "type": "spacer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "heightMm": 6
+      }
+     },
+     {
+      "id": "s35",
+      "type": "image",
+      "hidden": false,
+      "showIf": "photo",
+      "style": {
+       "align": "center",
+       "marginBottomMm": 2
+      },
+      "props": {
+       "source": "field",
+       "field": "photo",
+       "data": "",
+       "widthMm": 26,
+       "heightMm": 32,
+       "shape": "rounded",
+       "borderColor": "#0f7285",
+       "borderWidth": 1
+      }
+     },
+     {
+      "id": "s36",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "CERTIFICATE OF COMPLETION",
+       "subtitle": "",
+       "size": 30,
+       "underline": false,
+       "color": "#0f7285",
+       "letterSpacing": 3
+      }
+     },
+     {
+      "id": "s37",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "center",
+       "marginBottomMm": 3,
+       "fontSize": 15
+      },
+      "props": {
+       "text": "This is to certify that",
+       "highlightValues": "none",
+       "lineHeight": 1.8,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "s38",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 2
+      },
+      "props": {
+       "text": "{{recipientName}}",
+       "subtitle": "",
+       "size": 28,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0
+      }
+     },
+     {
+      "id": "s39",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "center",
+       "marginBottomMm": 3,
+       "fontSize": 15
+      },
+      "props": {
+       "text": "has successfully completed the course **{{courseName}}**{{#if durationHours}} ({{durationHours}} hours){{/if}}\n{{#if startDate}}from {{formatDate startDate \"d MMM yyyy\"}} {{/if}}to {{formatDate completionDate \"d MMM yyyy\"}}{{#if grade}} with grade **{{grade}}**{{/if}}.",
+       "highlightValues": "none",
+       "lineHeight": 1.8,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "s44",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 22
+      },
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 36,
+         "blocks": [
+          {
+           "id": "s40",
+           "type": "signatures",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "gapMm": 16,
+            "line": true,
+            "align": "center",
+            "items": [
+             {
+              "label": "Instructor",
+              "name": "",
+              "imageData": "",
+              "imageAsset": ""
+             }
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 28,
+         "blocks": [
+          {
+           "id": "s41",
+           "type": "qr",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "sizeMm": 22,
+            "align": "center",
+            "caption": "Scan to verify"
+           }
+          },
+          {
+           "id": "s42",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "center",
+            "fontSize": 9
+           },
+           "props": {
+            "text": "No. {{certificate.number}}",
+            "highlightValues": "none",
+            "lineHeight": 1.3,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 36,
+         "blocks": [
+          {
+           "id": "s43",
+           "type": "signatures",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "gapMm": 16,
+            "line": true,
+            "align": "center",
+            "items": [
+             {
+              "label": "Program Director",
+              "name": "",
+              "imageData": "",
+              "imageAsset": ""
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "s49",
+    "name": "Course outline",
+    "showIf": "courseOutline",
+    "blocks": [
+     {
+      "id": "s46",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "text": "Course outline: {{courseName}}",
+       "subtitle": "",
+       "size": 20,
+       "underline": false,
+       "color": "#0f7285",
+       "letterSpacing": 1
+      }
+     },
+     {
+      "id": "s47",
+      "type": "html",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "html": "<div style=\"white-space:pre-line;font-size:14px;line-height:1.6\">{{courseOutline}}</div>"
+      }
+     },
+     {
+      "id": "s48",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "right",
+       "fontSize": 10,
+       "marginTopMm": 8
+      },
+      "props": {
+       "text": "Certificate No. {{certificate.number}} \u00b7 {{recipientName}}",
+       "highlightValues": "none",
+       "lineHeight": 1.3,
+       "italic": false,
+       "justify": false
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [
+  {
+   "key": "recipientName",
+   "label": "Recipient name",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 120
+  },
+  {
+   "key": "recipientEmail",
+   "label": "Recipient e-mail",
+   "type": "email",
+   "required": false,
+   "disclose": false
+  },
+  {
+   "key": "courseName",
+   "label": "Course name",
+   "type": "text",
+   "required": true,
+   "disclose": true,
+   "maxLength": 150
+  },
+  {
+   "key": "durationHours",
+   "label": "Duration (hours)",
+   "type": "number",
+   "required": false,
+   "disclose": false,
+   "min": 0
+  },
+  {
+   "key": "startDate",
+   "label": "Start date",
+   "type": "date",
+   "required": false,
+   "disclose": false
+  },
+  {
+   "key": "completionDate",
+   "label": "Completion date",
+   "type": "date",
+   "required": true,
+   "disclose": true
+  },
+  {
+   "key": "grade",
+   "label": "Grade",
+   "type": "select",
+   "required": false,
+   "disclose": true,
+   "options": [
+    "A+",
+    "A",
+    "B",
+    "C",
+    "Pass"
+   ]
+  },
+  {
+   "key": "photo",
+   "label": "Photo",
+   "type": "image",
+   "required": false,
+   "disclose": false,
+   "help": "Optional passport-size photo"
+  },
+  {
+   "key": "courseOutline",
+   "label": "Course outline (prints a second page)",
+   "type": "text",
+   "required": false,
+   "disclose": false,
+   "help": "One topic per line",
+   "maxLength": 4000
+  }
+ ],
+ "testData": {
+  "recipientName": "Daniel O'Connor",
+  "courseName": "Foundations of Data Analysis",
+  "durationHours": "40",
+  "startDate": "2026-06-01",
+  "completionDate": "2026-07-15",
+  "grade": "A",
+  "courseOutline": "Module 1 \u2013 Spreadsheets and data cleaning\nModule 2 \u2013 Descriptive statistics\nModule 3 \u2013 Visualisation\nModule 4 \u2013 Capstone project"
+ }
+}

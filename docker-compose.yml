@@ -1,0 +1,59 @@
+# Local setup: app + PostgreSQL + SeaweedFS (S3-compatible file storage) + Mailpit (catches e-mail).
+#   docker compose up --build
+#   App:     http://localhost:8090
+#   E-mail:  http://localhost:8025   (password reset and invitation links land here)
+#   S3:      internal only (s3:9000, certeditor / certeditor-local-secret)
+services:
+  app:
+    build: .
+    image: certificate-editor:local
+    ports: ["8090:8090"]
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/certeditor
+      DATABASE_USER: certeditor
+      DATABASE_PASSWORD: certeditor
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: certificate-editor
+      S3_ACCESS_KEY: certeditor
+      S3_SECRET_KEY: certeditor-local-secret
+      S3_PATH_STYLE: "true"
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_SMTP_AUTH: "false"
+      MAIL_STARTTLS: "false"
+      APP_PUBLIC_URL: http://localhost:8090
+    depends_on:
+      db: { condition: service_healthy }
+      s3: { condition: service_started }
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: certeditor
+      POSTGRES_USER: certeditor
+      POSTGRES_PASSWORD: certeditor
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certeditor -d certeditor"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    command: server -dir=/data -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - s3-data:/data
+      - ./deploy/local/s3-identities.json:/etc/seaweedfs/s3.json:ro
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  s3-data:

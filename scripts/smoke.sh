@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# End-to-end smoke test of the main workflow against a running deployment (local or live):
+# sign up -> workspace -> invite -> template from starter + custom field -> preview -> publish ->
+# issue (idempotent) -> PDF -> batch with an invalid row, corrected -> ZIP -> verify -> revoke ->
+# isolation between workspaces.
+#   ./scripts/smoke.sh http://localhost:8090
+# Creates throwaway accounts (smoke-<random>@example.com). Needs bash, curl and python3.
+set -euo pipefail
+BASE=${1:-http://localhost:8090}
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+RUN=$(date +%s)$RANDOM
+H=(-H "X-Requested-With: smoke" -H "Content-Type: application/json")
+pass() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
+fail() { printf '  \033[31m✗ %s\033[0m\n' "$1"; exit 1; }
+# req JAR METHOD PATH [BODY] [extra curl args...] -> body in $TMP/out, status in $CODE
+req() {
+  local jar=$1 method=$2 path=$3 body=${4:-}; shift 4 || shift $#
+  local args=(-s -o "$TMP/out" -w '%{http_code}' -X "$method" -b "$TMP/$jar" -c "$TMP/$jar" "${H[@]}" "$@")
+  [ -n "$body" ] && args+=(--data "$body")
+  CODE=$(curl "${args[@]}" "$BASE$path")
+}
+json() { python3 -c "import json,sys; d=json.load(open('$TMP/out')); print(eval(sys.argv[1]))" "$1"; }
+expect() { [ "$CODE" = "$1" ] || { cat "$TMP/out"; echo; fail "$2 (HTTP $CODE, expected $1)"; }; pass "$2"; }
+
+echo "Smoke test against $BASE"
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/actuator/health"); expect 200 "health"
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/login"); expect 200 "web app served"
+grep -q '<div id="root">' "$TMP/out" || fail "index.html content"
+
+req owner POST /api/auth/signup "{\"name\":\"Smoke Owner\",\"email\":\"smoke-$RUN@example.com\",\"password\":\"smoke-pass-123\"}"; expect 200 "owner signs up"
+req owner POST /api/workspaces '{"name":"Smoke Test Academy"}'; expect 200 "creates workspace"; WS=$(json 'd["id"]')
+req owner POST "/api/w/$WS/invitations" "{\"email\":\"smoke-ed-$RUN@example.com\",\"role\":\"EDITOR\"}"; expect 200 "invites an editor"
+TOKEN=$(json 'd["link"].rsplit("/",1)[1]')
+req editor POST /api/auth/signup "{\"name\":\"Smoke Editor\",\"email\":\"smoke-ed-$RUN@example.com\",\"password\":\"smoke-pass-123\",\"inviteToken\":\"$TOKEN\"}"
+expect 200 "editor accepts the invitation"
+
+req editor POST "/api/w/$WS/templates" '{"starter":"participation"}'; expect 200 "editor starts from a starter template"
+python3 - "$TMP/out" > "$TMP/draft.json" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1]))
+t["fields"].append({"key": "teamName", "label": "Team", "type": "text", "required": True, "disclose": True})
+t["design"]["pages"][0]["blocks"].insert(5, {"id": "smk", "type": "paragraph", "props": {"text": "Team: {{teamName}}"}})
+t["testData"]["teamName"] = "Smoke Signals"
+print(json.dumps({k: t[k] for k in ("design", "fields", "testData", "revision")}))
+PY
+TID=$(json 'd["id"]')
+req editor PUT "/api/w/$WS/templates/$TID" "$(cat "$TMP/draft.json")"; expect 200 "adds a custom field"
+python3 -c "import json;d=json.load(open('$TMP/draft.json'));print(json.dumps({'design':d['design'],'fields':d['fields'],'values':d['testData']}))" > "$TMP/prev.json"
+req editor POST "/api/w/$WS/templates/$TID/preview" "$(cat "$TMP/prev.json")"; expect 200 "previews HTML with sample data"
+grep -q "Smoke Signals" "$TMP/out" && grep -q PREVIEW "$TMP/out" || fail "preview content"
+req editor POST "/api/w/$WS/templates/$TID/preview?format=pdf" "$(cat "$TMP/prev.json")"; expect 200 "previews PDF"
+head -c 5 "$TMP/out" | grep -q '%PDF-' || fail "preview is a PDF"
+req editor POST "/api/w/$WS/templates/$TID/publish" '{"note":"smoke"}'; expect 200 "publishes v1"
+
+KEY="smoke-$RUN"
+BODY="{\"templateId\":$TID,\"values\":{\"recipientName\":\"Smoke Recipient\",\"eventName\":\"Smoke Fest\",\"eventDate\":\"2026-11-28\",\"teamName\":\"Blue\"}}"
+req owner POST "/api/w/$WS/certificates" "$BODY" -H "Idempotency-Key: $KEY"; expect 201 "issues one certificate"
+CID=$(json 'd["id"]'); NO=$(json 'd["certificateNo"]'); CODEV=$(json 'd["verifyUrl"].rsplit("/",1)[1]')
+req owner POST "/api/w/$WS/certificates" "$BODY" -H "Idempotency-Key: $KEY"; expect 200 "retry returns the same certificate"
+[ "$(json 'd["id"]')" = "$CID" ] || fail "idempotent replay id"
+req owner GET "/api/w/$WS/certificates/$CID/pdf"; expect 200 "downloads the PDF ($NO)"
+head -c 5 "$TMP/out" | grep -q '%PDF-' || fail "PDF bytes"
+
+ROWS='[{"recipientName":"Ana","eventName":"Smoke Fest","eventDate":"2026-11-28","teamName":"A"},{"recipientName":"","eventName":"Smoke Fest","eventDate":"31-31-2026","teamName":"B"}]'
+req owner POST "/api/w/$WS/batches/validate" "{\"templateId\":$TID,\"rows\":$ROWS}"; expect 200 "validates a batch"
+[ "$(json 'd["invalid"]')" = "1" ] || fail "invalid row detected"
+ROWS='[{"values":{"recipientName":"Ana","eventName":"Smoke Fest","eventDate":"2026-11-28","teamName":"A"}},{"values":{"recipientName":"Bo","eventName":"Smoke Fest","eventDate":"2026-11-29","teamName":"B"}}]'
+req owner POST "/api/w/$WS/jobs" "{\"templateId\":$TID,\"rows\":$ROWS}" -H "Idempotency-Key: job-$RUN"; expect 202 "queues the corrected batch"
+JID=$(json 'd["id"]')
+for i in $(seq 1 60); do req owner GET "/api/w/$WS/jobs/$JID"; S=$(json 'd["status"]'); [[ $S == COMPLETED* ]] && break; sleep 1; done
+[ "$S" = "COMPLETED" ] || fail "batch finished ($S)"; pass "batch completed"
+req owner GET "/api/w/$WS/jobs/$JID/zip"; expect 200 "downloads the batch ZIP"
+head -c 2 "$TMP/out" | grep -q 'PK' || fail "zip bytes"
+
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/verify/$CODEV"); expect 200 "public verification"
+[ "$(json 'd["status"]')" = "ISSUED" ] || fail "status ISSUED"
+req owner POST "/api/w/$WS/certificates/$CID/revoke" '{"reason":"smoke test"}'; expect 200 "revokes with a reason"
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/verify/$CODEV"); [ "$(json 'd["status"]')" = "REVOKED" ] || fail "revoked status"; pass "verification shows revoked"
+
+req other POST /api/auth/signup "{\"name\":\"Other\",\"email\":\"smoke-other-$RUN@example.com\",\"password\":\"smoke-pass-123\"}"; expect 200 "second account"
+req other GET "/api/w/$WS/certificates/$CID/pdf"; expect 404 "other workspace cannot read the PDF"
+req other GET "/api/w/$WS/templates"; expect 404 "other workspace cannot list templates"
+echo "All smoke checks passed."

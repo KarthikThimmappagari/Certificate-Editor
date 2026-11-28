@@ -1,0 +1,9 @@
+{$APP_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# Uploads are limited by the app (10 MB); allow a little overhead.
+	request_body {
+		max_size 15MB
+	}
+	reverse_proxy app:8090
+}

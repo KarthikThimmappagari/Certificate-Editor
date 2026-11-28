@@ -1,0 +1,80 @@
+# All settings come from environment variables; see /.env.example for the full list.
+server:
+  port: ${PORT:8090}
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+  servlet:
+    session:
+      tracking-modes: []
+
+spring:
+  application:
+    name: certificate-editor
+  datasource:
+    # Default: an H2 file database for a quick local run. Production sets a PostgreSQL URL.
+    url: ${DATABASE_URL:jdbc:h2:file:./data/certeditor;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+
+management:
+  health:
+    mail:
+      enabled: false   # e-mail problems must not take the site out of the load balancer
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  # The address users reach the site on. Used in e-mailed links and in certificate QR codes.
+  public-url: ${APP_PUBLIC_URL:http://localhost:8090}
+  timezone: ${APP_TIMEZONE:UTC}
+  cookie-secure: ${COOKIE_SECURE:false}
+  session-days: ${SESSION_DAYS:14}
+  allow-signup: ${ALLOW_SIGNUP:true}
+  mail-from: ${MAIL_FROM:Certificate Editor <no-reply@localhost>}
+  storage:
+    driver: ${STORAGE_DRIVER:local}          # local | s3
+    local-dir: ${STORAGE_LOCAL_DIR:./data/files}
+    s3:
+      bucket: ${S3_BUCKET:certificate-editor}
+      region: ${S3_REGION:us-east-1}
+      endpoint: ${S3_ENDPOINT:}              # set for MinIO / R2 / other S3-compatible stores
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      path-style: ${S3_PATH_STYLE:true}
+  issue:
+    worker-threads: ${ISSUE_WORKER_THREADS:2}
+    max-batch-rows: ${MAX_BATCH_ROWS:2000}
+
+logging:
+  level:
+    root: INFO
+    org.apache.pdfbox: WARN
+    com.openhtmltopdf: WARN
