@@ -44,6 +44,9 @@ public class DesignCompiler {
 
     /** {{path}}, {{{path}}} or {{helper args}}: never escaped, so Handlebars sees them intact. */
     private static final Pattern TOKEN = Pattern.compile("\\{\\{\\{?[^{}]*}?}}");
+    private static final Pattern SLUG = Pattern.compile("^[a-z][a-z0-9_]{0,29}$");
+    /** Web addresses a QR block may encode: http(s), no quotes, braces, spaces or backslashes. */
+    static final Pattern QR_URL = Pattern.compile("^https?://[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]{1,500}$");
     private static final Pattern PATH = Pattern.compile("^@?[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$");
     private static final Pattern COLOR = Pattern.compile("^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgba?\\([0-9.,\\s%]+\\))$");
     private static final int MAX_DEPTH = 2;
@@ -404,6 +407,15 @@ public class DesignCompiler {
             String asset = it.path("imageAsset").asText("");
             if (!asset.isBlank()) html.append("<div>").append(assetImg(asset, "", "signature")).append("</div>");
             else if (img.startsWith("data:image/")) html.append("<div><img src=\"").append(Html.escape(img)).append("\" alt=\"signature\"/></div>");
+            String brandKey = it.path("brandSignatory").asText("");
+            if (SLUG.matcher(brandKey).matches()) {
+                // A signatory from the workspace brand kit: name, title and signature stay in sync with it.
+                String b = "brand.signatories." + brandKey;
+                html.append("{{#if ").append(b).append(".signature}}<div><img src=\"{{").append(b).append(".signature}}\" alt=\"signature\"/></div>{{/if}}")
+                        .append("<div>{{").append(b).append(".name}}</div><div").append(line ? " class=\"crs-sign-line\"" : "")
+                        .append(" style=\"font-weight:bold\">{{").append(b).append(".title}}</div></td>");
+                continue;
+            }
             String name = it.path("name").asText("");
             if (!name.isBlank()) html.append("<div>").append(richText(name, null)).append("</div>");
             html.append("<div").append(line ? " class=\"crs-sign-line\"" : "").append(" style=\"font-weight:bold\">")
@@ -453,6 +465,16 @@ public class DesignCompiler {
         String align = p.path("align").asText("right");
         String margin = "left".equals(align) ? "0" : "center".equals(align) ? "0 auto" : "0 0 0 auto";
         String caption = p.path("caption").asText("");
+        String url = p.path("url").asText("").trim();
+        if ("url".equals(p.path("target").asText("verify"))) {
+            // A QR link to a fixed web address (brochures, handouts): printed whether or not verification is on.
+            if (!QR_URL.matcher(url).matches()) return;
+            html.append("<div style=\"width:").append(size).append("mm;margin:").append(margin)
+                    .append(";text-align:center\">{{{qrCode \"").append(url).append("\" size=").append(size).append("}}}");
+            if (!caption.isBlank()) html.append("<div style=\"font-size:8px;line-height:1.2\">").append(richText(caption, null)).append("</div>");
+            html.append("</div>");
+            return;
+        }
         html.append("{{#if certificate.verifyUrl}}<div style=\"width:").append(size).append("mm;margin:").append(margin)
                 .append(";text-align:center\">{{{qrCode certificate.verifyUrl size=").append(size).append("}}}");
         if (!caption.isBlank()) html.append("<div style=\"font-size:8px;line-height:1.2\">").append(richText(caption, null)).append("</div>");

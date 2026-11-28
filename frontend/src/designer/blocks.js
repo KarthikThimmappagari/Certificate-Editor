@@ -59,7 +59,7 @@ export const BLOCK_TYPES = {
     props: () => ({ field: 'certificate.number', widthMm: 45, heightMm: 10, showText: true, align: 'center' }),
   },
   qr: {
-    label: 'QR code', icon: QrCode, hint: 'Opens the public verification page',
+    label: 'QR code', icon: QrCode, hint: 'Opens the verification page or a web address',
     props: () => ({ sizeMm: 22, align: 'center', caption: 'Scan to verify' }),
   },
   columns: {

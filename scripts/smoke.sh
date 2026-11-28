@@ -19,6 +19,13 @@ req() {
   [ -n "$body" ] && args+=(--data "$body")
   CODE=$(curl "${args[@]}" "$BASE$path")
 }
+# upload JAR PATH FILE [form fields...] -> multipart POST
+upload() {
+  local jar=$1 path=$2 file=$3; shift 3
+  local args=(-s -o "$TMP/out" -w '%{http_code}' -b "$TMP/$jar" -c "$TMP/$jar" -H "X-Requested-With: smoke" -F "file=@$file;type=application/pdf")
+  for f in "$@"; do args+=(--form-string "$f"); done
+  CODE=$(curl "${args[@]}" "$BASE$path")
+}
 json() { python3 -c "import json,sys; d=json.load(open('$TMP/out')); print(eval(sys.argv[1]))" "$1"; }
 expect() { [ "$CODE" = "$1" ] || { cat "$TMP/out"; echo; fail "$2 (HTTP $CODE, expected $1)"; }; pass "$2"; }
 
@@ -60,6 +67,7 @@ req owner POST "/api/w/$WS/certificates" "$BODY" -H "Idempotency-Key: $KEY"; exp
 [ "$(json 'd["id"]')" = "$CID" ] || fail "idempotent replay id"
 req owner GET "/api/w/$WS/certificates/$CID/pdf"; expect 200 "downloads the PDF ($NO)"
 head -c 5 "$TMP/out" | grep -q '%PDF-' || fail "PDF bytes"
+cp "$TMP/out" "$TMP/cert.pdf"
 
 ROWS='[{"recipientName":"Ana","eventName":"Smoke Fest","eventDate":"2026-11-28","teamName":"A"},{"recipientName":"","eventName":"Smoke Fest","eventDate":"31-31-2026","teamName":"B"}]'
 req owner POST "/api/w/$WS/batches/validate" "{\"templateId\":$TID,\"rows\":$ROWS}"; expect 200 "validates a batch"
@@ -98,7 +106,34 @@ req editor POST "/api/w/$WS/jobs/$AJID/approve" '{}'; expect 403 "editor cannot 
 req owner POST "/api/w/$WS/jobs/$AJID/reject" '{"note":"smoke test"}'; expect 200 "rejects the batch"
 req owner PUT "/api/w/$WS/settings" '{"approval":{"requireForBatches":false}}'; expect 200 "turns off batch approval"
 
+# Document workspace: library, PDF tools, share links, brochures.
+upload owner "/api/w/$WS/documents" "$TMP/cert.pdf" "title=Smoke reference" "category=reference" "tags=smoke"; expect 200 "uploads a PDF to the library"
+DOCID=$(json 'd["id"]'); SHA=$(json 'd["sha256"]')
+req owner POST "/api/w/$WS/documents/$DOCID/approve"; expect 200 "approves it"
+req owner GET "/api/w/$WS/library?q=smoke%20reference"; expect 200 "finds it in the library"
+[ "$(json 'len(d["items"])')" = "1" ] || fail "library hit"
+req owner GET "/api/w/$WS/documents/$DOCID/pages/1.png"; expect 200 "renders a page preview"
+req owner POST "/api/w/$WS/documents/$DOCID/transform" '{"pages":[{"page":1,"rotate":90}],"watermark":{"text":"COPY"},"save":true}'; expect 200 "saves an edited copy"
+[ "$(json 'd["source"]["id"]')" = "$DOCID" ] || fail "copy links to its source"
+req owner GET "/api/w/$WS/documents/$DOCID"; [ "$(json 'd["sha256"]')" = "$SHA" ] || fail "source unchanged"; pass "source kept unchanged"
+printf 'not a pdf' > "$TMP/bad.pdf"
+upload owner "/api/w/$WS/documents" "$TMP/bad.pdf"; expect 422 "refuses a non-PDF upload"
+req owner POST "/api/w/$WS/shares" "{\"targetType\":\"DOCUMENT\",\"targetId\":$DOCID,\"expiresInDays\":1}"; expect 200 "creates a share link"
+SLINK=$(json 'd["url"].split("/s/")[1]'); SID=$(json 'd["id"]')
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/share/$SLINK/file"); expect 200 "recipient downloads through the link"
+head -c 5 "$TMP/out" | grep -q '%PDF-' || fail "shared PDF bytes"
+req owner POST "/api/w/$WS/shares/$SID/revoke"; expect 200 "withdraws the link"
+CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/share/$SLINK/file"); expect 410 "withdrawn link is refused"
+req owner POST "/api/w/$WS/templates" '{"starter":"brochure-flyer","name":"Smoke flyer"}'; expect 200 "creates a brochure"
+BID=$(json 'd["id"]')
+req owner POST "/api/w/$WS/templates/$BID/publish" '{}'; expect 200 "publishes the brochure"
+req owner POST "/api/w/$WS/templates/$BID/export" '{}'; expect 200 "exports the brochure to the library"
+EXPID=$(json 'd["id"]')
+req owner POST "/api/w/$WS/documents/$EXPID/send" '{"email":"smoke-recipient@example.com","expiresInDays":7}'; expect 200 "shares the brochure by e-mail"
+
 req other POST /api/auth/signup "{\"name\":\"Other\",\"email\":\"smoke-other-$RUN@example.com\",\"password\":\"smoke-pass-123\"}"; expect 200 "second account"
 req other GET "/api/w/$WS/certificates/$CID/pdf"; expect 404 "other workspace cannot read the PDF"
 req other GET "/api/w/$WS/templates"; expect 404 "other workspace cannot list templates"
+req other GET "/api/w/$WS/documents/$DOCID/file"; expect 404 "other workspace cannot read library files"
+req other GET "/api/w/$WS/library"; expect 404 "other workspace cannot list the library"
 echo "All smoke checks passed."

@@ -194,3 +194,21 @@ html, body { margin: 0; background: #f5f6fb; font-family: Inter, system-ui, -app
 .rd .issue-options .row-actions select { width: auto; }
 .rd .delivery-summary { display: grid; gap: 8px; }
 .rd .verify-card.expired { border-top-color: #d99a00; }
+
+/* Library, documents, PDF tools, sharing */
+.rd .doc-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .rd .doc-grid { grid-template-columns: 1fr; } }
+.rd .page-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.rd .page-tile { border: 1px solid var(--border, #e5e7eb); border-radius: 6px; background: #fff; overflow: hidden; }
+.rd .page-tile.removed { opacity: 0.35; }
+.rd .page-thumb { height: 150px; display: flex; align-items: center; justify-content: center; background: #f6f7f9; overflow: hidden; }
+.rd .page-thumb img { max-width: 100%; max-height: 145px; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.rd .page-tile-bar { display: flex; align-items: center; gap: 2px; padding: 2px 4px; flex-wrap: wrap; }
+.rd .page-tile-bar .small { margin-right: auto; }
+.rd .overlay-row { border-left: 3px solid var(--border, #e5e7eb); padding-left: 8px; }
+.rd .share-panel { display: grid; gap: 8px; }
+.rd code.break { word-break: break-all; }
+.rd tr.selected td { background: #f3f6fd; }
+.rd .share-refs { text-align: left; margin-top: 12px; }
+.rd .share-refs ul { padding-left: 18px; }
+.rd .chip { display: inline-block; padding: 0 6px; margin: 2px 4px 0 0; border-radius: 10px; background: #eef1f6; font-size: 11px; }

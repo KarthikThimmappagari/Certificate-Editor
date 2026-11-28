@@ -46,7 +46,7 @@ public class AssetController {
                                       @RequestParam(value = "kind", defaultValue = "library") String kind) throws IOException {
         boolean library = !"upload".equalsIgnoreCase(kind);
         Role role = access.require(actor, ws, Perm.VIEW);
-        boolean allowed = library ? role.can(Perm.DESIGN) || role.can(Perm.MANAGE) : role.can(Perm.ISSUE) || role.can(Perm.DESIGN);
+        boolean allowed = library ? access.can(actor, ws, Perm.EDIT) || access.can(actor, ws, Perm.MANAGE) : access.can(actor, ws, Perm.ISSUE) || access.can(actor, ws, Perm.EDIT);
         if (!allowed) throw ApiException.forbidden("Your role is not allowed to upload images here.");
         return assets.upload(actor, ws, file.getBytes(), name, library);
     }
@@ -62,7 +62,7 @@ public class AssetController {
     @DeleteMapping("/{id}")
     public Map<String, Object> delete(Actor actor, @PathVariable long ws, @PathVariable long id) {
         Role role = access.require(actor, ws, Perm.VIEW);
-        if (!role.can(Perm.DESIGN) && !role.can(Perm.MANAGE)) throw ApiException.forbidden("Your role is not allowed to delete images.");
+        if (!access.can(actor, ws, Perm.EDIT) && !access.can(actor, ws, Perm.MANAGE)) throw ApiException.forbidden("Your role is not allowed to delete images.");
         assets.delete(actor, ws, id);
         return Map.of("ok", true);
     }

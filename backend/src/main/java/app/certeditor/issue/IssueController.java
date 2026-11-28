@@ -61,6 +61,7 @@ public class IssueController {
                                                      @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         access.require(actor, ws, Perm.ISSUE);
         if (r.templateId() == null) throw app.certeditor.common.ApiException.badRequest("templateId is required.");
+        if (Boolean.TRUE.equals(r.sendEmail())) access.require(actor, ws, Perm.SHARE);
         IssuanceService.Issued out = issuance.issueOne(actor, ws, r.templateId(), r.values(), r.recipientId(), key,
                 issuance.resolveExpiry(r.expiresOn(), r.validityMonths()));
         Map<String, Object> body = out.certificate();
@@ -93,6 +94,7 @@ public class IssueController {
                                                          @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         access.require(actor, ws, Perm.ISSUE);
         if (r.templateId() == null) throw app.certeditor.common.ApiException.badRequest("templateId is required.");
+        if (Boolean.TRUE.equals(r.sendEmail())) access.require(actor, ws, Perm.SHARE);
         Map<String, Object> job = issuance.createJob(actor, ws, r.templateId(), r.rows(), key, maxRows, r.validityMonths(), Boolean.TRUE.equals(r.sendEmail()));
         return ResponseEntity.status(Boolean.TRUE.equals(job.get("replayed")) ? 200 : 202).body(job);
     }
@@ -132,14 +134,14 @@ public class IssueController {
     /** E-mails every issued certificate of the batch that has an address and was not sent yet. */
     @PostMapping("/api/w/{ws}/jobs/{id}/send")
     public Map<String, Object> sendJob(Actor actor, @PathVariable long ws, @PathVariable long id) {
-        access.require(actor, ws, Perm.ISSUE);
+        access.require(actor, ws, Perm.SHARE);
         issuance.job(ws, id);
         return deliveries.sendJob(actor, ws, id);
     }
 
     @PostMapping("/api/w/{ws}/certificates/{id}/send")
     public Map<String, Object> send(Actor actor, @PathVariable long ws, @PathVariable long id, @RequestBody(required = false) SendRequest r) {
-        access.require(actor, ws, Perm.ISSUE);
+        access.require(actor, ws, Perm.SHARE);
         return deliveries.sendCertificate(actor, ws, id, r == null ? null : r.email());
     }
 

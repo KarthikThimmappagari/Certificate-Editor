@@ -1,0 +1,289 @@
+{
+ "key": "brochure-flyer",
+ "order": 20,
+ "docType": "BROCHURE",
+ "name": "A4 flyer",
+ "category": "flyer",
+ "description": "One-page A4 flyer for an event, course or offer: headline, highlights, key facts, QR link and contact details.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "PORTRAIT",
+   "margin": [
+    12,
+    14,
+    12,
+    14
+   ]
+  },
+  "theme": {
+   "fontFamily": "Arial, Helvetica, sans-serif",
+   "fontSize": 12,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "none",
+    "width": 0,
+    "color": "#1f3a93",
+    "padding": 0,
+    "radius": 0,
+    "fullHeight": false
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "p13",
+    "name": "Flyer",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "b1",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "layout": "logo-left-text-left",
+       "logoSource": "org",
+       "logoHeightMm": 16,
+       "name": "{{org.name}}",
+       "nameSize": 20,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{brand.tagline}}"
+       ],
+       "lineSize": 10,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1,
+       "ruleColor": "#cccccc"
+      }
+     },
+     {
+      "id": "b2",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Practical Fire Safety Workshop",
+       "subtitle": "One day · hands-on · certificate included",
+       "size": 30,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0.5
+      }
+     },
+     {
+      "id": "b3",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "fontSize": 14,
+       "marginBottomMm": 4
+      },
+      "props": {
+       "text": "Give your team the confidence to prevent, spot and respond to fire risks at work. Small groups, real equipment, practical drills.",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b6",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 58,
+         "blocks": [
+          {
+           "id": "b4",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "left",
+            "marginBottomMm": 3
+           },
+           "props": {
+            "text": "**What you will learn**\n• Fire risks in your workplace\n• Using extinguishers safely\n• Evacuation roles and drills\n• Reporting and record keeping",
+            "highlightValues": "none",
+            "lineHeight": 1.5,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 42,
+         "blocks": [
+          {
+           "id": "b5",
+           "type": "staticTable",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "marginBottomMm": 3
+           },
+           "props": {
+            "caption": "Key facts",
+            "headers": [
+             "",
+             ""
+            ],
+            "rows": [
+             [
+              "Date",
+              "12 March"
+             ],
+             [
+              "Venue",
+              "Main training hall"
+             ],
+             [
+              "Duration",
+              "09:30 – 16:30"
+             ],
+             [
+              "Fee",
+              "Contact us"
+             ]
+            ],
+            "headerBg": "#eeeeee",
+            "fontSize": 11
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "b7",
+      "type": "divider",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 2,
+       "marginBottomMm": 3
+      },
+      "props": {
+       "thickness": 1,
+       "lineStyle": "solid",
+       "color": "#cccccc"
+      }
+     },
+     {
+      "id": "b8",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "**About us**\n{{#if brand.copy.about_us}}{{brand.copy.about_us}}{{else}}Add an \"about_us\" text block to your brand kit (Settings → Brand kit) and it appears here on every brochure.{{/if}}",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b11",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 4
+      },
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 70,
+         "blocks": [
+          {
+           "id": "b9",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "left",
+            "marginBottomMm": 3
+           },
+           "props": {
+            "text": "**Book your place**\n{{org.address}}\n{{org.phone}} · {{org.email}} · {{org.website}}",
+            "highlightValues": "none",
+            "lineHeight": 1.5,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 30,
+         "blocks": [
+          {
+           "id": "b10",
+           "type": "qr",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "sizeMm": 24,
+            "align": "right",
+            "caption": "Scan to register",
+            "target": "url",
+            "url": "https://example.com/register"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "b12",
+      "type": "footer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "text": "{{org.name}} · {{brand.tagline}}"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [],
+ "testData": {}
+}

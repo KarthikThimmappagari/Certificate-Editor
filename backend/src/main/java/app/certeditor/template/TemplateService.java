@@ -28,6 +28,7 @@ import java.util.Objects;
 @Service
 public class TemplateService {
     private static final List<String> CATEGORIES = List.of("participation", "achievement", "completion", "bonafide", "study", "transfer", "other");
+    private static final List<String> BROCHURE_CATEGORIES = List.of("flyer", "profile", "handout", "event", "other");
 
     /** A published version, ready to issue from. */
     public record Version(long id, long templateId, int versionNo, String templateName, List<FieldDef> fields,
@@ -55,11 +56,16 @@ public class TemplateService {
 
     // ------------------------------------------------------------------ read
 
-    public List<Map<String, Object>> list(long ws) {
-        List<Map<String, Object>> rows = Rows.out(jdbc.queryForList("SELECT t.id, t.name, t.category, t.description, t.editor_mode, "
+    public List<Map<String, Object>> list(long ws) { return list(ws, "CERTIFICATE"); }
+
+    /** Templates of one kind: CERTIFICATE or BROCHURE (null: both). */
+    public List<Map<String, Object>> list(long ws, String docType) {
+        String type = docType == null || docType.isBlank() ? null : docType.toUpperCase();
+        List<Map<String, Object>> rows = Rows.out(jdbc.queryForList("SELECT t.id, t.name, t.category, t.description, t.editor_mode, t.doc_type, "
                 + "t.draft_updated_at, t.draft_revision, v.version_no AS published_version, v.published_at, v.draft_revision AS published_revision "
                 + "FROM templates t LEFT JOIN template_versions v ON v.id = t.published_version_id "
-                + "WHERE t.workspace_id = ? AND t.archived = FALSE ORDER BY t.name", ws));
+                + "WHERE t.workspace_id = ? AND t.archived = FALSE" + (type == null ? "" : " AND t.doc_type = ?") + " ORDER BY t.name",
+                type == null ? new Object[]{ws} : new Object[]{ws, type}));
         for (Map<String, Object> r : rows) r.put("hasUnpublishedChanges", !Objects.equals(r.get("draftRevision"), r.get("publishedRevision")));
         return rows;
     }
@@ -76,6 +82,8 @@ public class TemplateService {
         out.put("id", r.get("id"));
         out.put("name", r.get("name"));
         out.put("category", r.get("category"));
+        out.put("docType", r.get("doc_type"));
+        out.put("categories", "BROCHURE".equals(r.get("doc_type")) ? BROCHURE_CATEGORIES : CATEGORIES);
         out.put("description", r.get("description"));
         out.put("editorMode", r.get("editor_mode"));
         out.put("design", Json.tree((String) r.get("draft_design")));
@@ -106,7 +114,12 @@ public class TemplateService {
 
     @Transactional
     public Map<String, Object> create(Actor actor, long ws, String name, String starterKey, Long duplicateOf) {
-        String design, html = null, css = null, page = null, fields, testData, category, description, mode = "DESIGNER";
+        return create(actor, ws, name, starterKey, duplicateOf, null);
+    }
+
+    /** {@code docType} BROCHURE makes the blank page a brochure; starters and copies keep their own kind. */
+    public Map<String, Object> create(Actor actor, long ws, String name, String starterKey, Long duplicateOf, String requestedType) {
+        String design, html = null, css = null, page = null, fields, testData, category, description, mode = "DESIGNER", docType;
         if (duplicateOf != null) {
             Map<String, Object> src = row(ws, duplicateOf);
             design = (String) src.get("draft_design");
@@ -118,6 +131,7 @@ public class TemplateService {
             category = (String) src.get("category");
             description = (String) src.get("description");
             mode = (String) src.get("editor_mode");
+            docType = (String) src.get("doc_type");
             if (name == null || name.isBlank()) name = src.get("name") + " (copy)";
         } else {
             Starters.Starter s = starterKey == null || starterKey.isBlank() ? starters.blank() : starters.get(starterKey);
@@ -127,17 +141,19 @@ public class TemplateService {
             testData = Json.write(s.testData());
             category = s.category();
             description = s.description();
+            docType = "blank".equals(s.key()) && "BROCHURE".equalsIgnoreCase(requestedType) ? "BROCHURE" : s.type();
+            if ("BROCHURE".equals(docType) && !BROCHURE_CATEGORIES.contains(category)) category = "other";
             if (name == null || name.isBlank()) name = s.name();
         }
         String n = name.trim();
         if (n.length() > 120) throw ApiException.invalid("The template name is too long (120 max).", Map.of("name", "too_long"));
         final String fDesign = design, fHtml = html, fCss = css, fPage = page, fFields = fields, fTest = testData, fCat = category,
-                fDesc = description, fMode = mode;
+                fDesc = description, fMode = mode, fType = docType;
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(c -> {
             PreparedStatement ps = c.prepareStatement("INSERT INTO templates (workspace_id, name, category, description, editor_mode, draft_design, "
-                    + "draft_html, draft_css, draft_page, draft_fields, draft_test_data, draft_revision, draft_updated_at, draft_updated_by, created_by, created_at) "
-                    + "VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)", new String[]{"id"});
+                    + "draft_html, draft_css, draft_page, draft_fields, draft_test_data, draft_revision, draft_updated_at, draft_updated_by, created_by, created_at, "
+                    + "doc_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?)", new String[]{"id"});
             ps.setLong(1, ws);
             ps.setString(2, n);
             ps.setString(3, fCat);
@@ -153,6 +169,7 @@ public class TemplateService {
             setLong(ps, 13, actor.userId());
             setLong(ps, 14, actor.userId());
             ps.setTimestamp(15, Times.now());
+            ps.setString(16, fType);
             return ps;
         }, keys);
         long id = keys.getKey().longValue();
@@ -171,7 +188,7 @@ public class TemplateService {
         String name = in.name() == null || in.name().isBlank() ? (String) cur.get("name") : in.name().trim();
         if (name.length() > 120) throw ApiException.invalid("The template name is too long (120 max).", Map.of("name", "too_long"));
         String category = in.category() == null ? (String) cur.get("category") : in.category();
-        if (!CATEGORIES.contains(category)) category = "other";
+        if (!("BROCHURE".equals(cur.get("doc_type")) ? BROCHURE_CATEGORIES : CATEGORIES).contains(category)) category = "other";
         String mode = "HTML".equals(in.editorMode()) ? "HTML" : "DESIGNER";
         List<FieldDef> fields = in.fields() == null ? Json.list((String) cur.get("draft_fields"), FieldDef.class) : in.fields();
         String design = in.design() == null ? (String) cur.get("draft_design") : Json.write(in.design());
@@ -374,6 +391,35 @@ public class TemplateService {
     }
 
     public List<Map<String, Object>> starterList() { return starters.summaries(); }
+
+    public List<Map<String, Object>> starterList(String docType) {
+        String t = docType == null || docType.isBlank() ? "CERTIFICATE" : docType.toUpperCase();
+        // The blank page works for both kinds.
+        return starters.summaries().stream().filter(s -> t.equals(s.get("docType")) || "blank".equals(s.get("key"))).toList();
+    }
+
+    /** Certificates are issued; brochures are exported. Issuing endpoints call this first. */
+    public void requireCertificate(long ws, long templateId) {
+        String type = jdbc.queryForList("SELECT doc_type FROM templates WHERE id = ? AND workspace_id = ?", String.class, templateId, ws)
+                .stream().findFirst().orElseThrow(() -> ApiException.notFound("Template"));
+        if ("BROCHURE".equals(type)) throw ApiException.conflict("This is a brochure: export it as a PDF instead of issuing it.");
+    }
+
+    public record Export(byte[] pdf, long versionId, int versionNo, String name, String docType) { }
+
+    /**
+     * Renders the published version to PDF (no certificate number, no PREVIEW mark) for the
+     * library. Values default to the fields' defaults; required fields must be filled.
+     */
+    public Export export(long ws, long id, Map<String, Object> values) {
+        if (row(ws, id).get("published_version_id") == null) throw ApiException.conflict("Publish this brochure before exporting it.");
+        Version v = published(ws, id);
+        FieldValidator.Result r = validator.validate(ws, v.fields(), values == null ? Map.of() : values);
+        if (!r.ok()) throw ApiException.invalid("Some values need attention before exporting.", Map.of("fields", r.errors()));
+        String html = render.html(ws, v.compiled(), render.model(ws, v.fields(), r.values(), null), v.templateName(), false);
+        String type = jdbc.queryForObject("SELECT doc_type FROM templates WHERE id = ?", String.class, id);
+        return new Export(render.pdf(html), v.id(), v.versionNo(), v.templateName(), type);
+    }
 
     private static void setLong(PreparedStatement ps, int i, Long v) throws java.sql.SQLException {
         if (v == null) ps.setNull(i, Types.BIGINT); else ps.setLong(i, v);

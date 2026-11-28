@@ -1,4 +1,5 @@
 import { FONTS, PAGE_SIZES } from './blocks.js';
+import { useWorkspace } from '../workspace.jsx';
 import { AssetSelect, Color, Field, ImageInput, Num, Select, Text, TextArea, Toggle } from './fields.jsx';
 
 export default function PageThemePanel({ design, onChange, assets }) {
@@ -15,10 +16,22 @@ export default function PageThemePanel({ design, onChange, assets }) {
   const setBorder = (k, v) => setTheme('border', { ...border, [k]: v });
   const setWm = (k, v) => setTheme('watermark', { ...wm, [k]: v });
   const setMargin = (i, v) => setPage('margin', margin.map((m, j) => (j === i ? v : m)));
+  const ws = useWorkspace();
+  // Copies the brand kit into this design's theme; the design keeps its own copy, so later edits stay possible.
+  const applyBrand = () => {
+    const kit = ws?.brandKit || {};
+    const primary = ws?.branding?.primaryColor || theme.primaryColor;
+    onChange({ ...design, theme: { ...theme, primaryColor: primary, ...(kit.fontFamily ? { fontFamily: kit.fontFamily } : {}),
+      border: { ...border, color: border.style && border.style !== 'none' ? (kit.secondaryColor || primary) : border.color } } });
+  };
 
   return (
     <div className="props">
       <h3>Page &amp; theme</h3>
+      <div className="row-actions" style={{ marginBottom: 8 }}>
+        <button type="button" className="btn small" onClick={applyBrand}>Apply brand kit</button>
+        <span className="muted small">Uses the colours and font from Settings → Brand kit.</span>
+      </div>
       <h4>Paper</h4>
       <section className="form-grid">
         <Field label="Size" wide><Select value={page.size} onChange={(v) => setPage('size', v)} options={PAGE_SIZES} /></Field>

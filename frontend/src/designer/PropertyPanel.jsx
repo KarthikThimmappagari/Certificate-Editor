@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { BLOCK_TYPES, FONTS, newBlock } from './blocks.js';
 import { AssetSelect, Color, Field, ImageInput, Num, Select, Text, TextArea, Toggle } from './fields.jsx';
+import { useWorkspace } from '../workspace.jsx';
 
 const ALIGN = [{ value: '', label: 'Default' }, 'left', 'center', 'right'];
 
@@ -138,6 +139,7 @@ function StaticTableProps({ p, set, patch }) {
 }
 
 function SignatureProps({ p, set, assets }) {
+  const signatories = useWorkspace()?.brandKit?.signatories || [];
   return (
     <>
       <Field label="Space above (mm)"><Num value={p.gapMm} min={0} max={80} onChange={(v) => set('gapMm', v)} /></Field>
@@ -148,12 +150,19 @@ function SignatureProps({ p, set, assets }) {
           make={() => ({ label: '', name: '', imageData: '' })}
           render={(it, setIt) => (
             <div className="stack">
+              {signatories.length > 0 && (
+                <label className="field"><span className="field-label">From the brand kit</span>
+                  <select value={it.brandSignatory || ''} onChange={(e) => setIt({ ...it, brandSignatory: e.target.value })}>
+                    <option value="">No: type the details below</option>
+                    {signatories.map((s) => <option key={s.key} value={s.key}>{s.name}, {s.title}</option>)}</select></label>)}
+              {it.brandSignatory ? <p className="muted small">Name, title and signature come from the brand kit.</p> : <>
               <div className="pair">
                 <Text value={it.label} placeholder="Principal" onChange={(v) => setIt({ ...it, label: v })} />
                 <Text value={it.name} placeholder="Name (optional)" onChange={(v) => setIt({ ...it, name: v })} />
               </div>
               <ImageInput value={it.imageData} onChange={(v) => setIt({ ...it, imageData: v })} />
               <AssetSelect value={it.imageAsset} assets={assets} onChange={(v) => setIt({ ...it, imageAsset: v })} />
+              </>}
             </div>
           )} />
       </Field>
@@ -262,10 +271,14 @@ function TypeProps({ block, set, patch, catalog, onAddToColumn, assets }) {
     case 'qr':
       return (
         <>
-          <p className="muted small" style={{ gridColumn: '1 / -1', margin: 0 }}>
-            Prints a QR code linking to the public verification page of each issued certificate. Hidden when verification is
-            turned off in Settings. Previews link to a sample page.
-          </p>
+          <Field label="The code opens" wide><Select value={p.target || 'verify'} onChange={(v) => set('target', v)}
+            options={[{ value: 'verify', label: 'The certificate verification page' }, { value: 'url', label: 'A web address (brochures, handouts)' }]} /></Field>
+          {p.target === 'url'
+            ? <Field label="Web address" wide><Text value={p.url} placeholder="https://" onChange={(v) => set('url', v)} /></Field>
+            : <p className="muted small" style={{ gridColumn: '1 / -1', margin: 0 }}>
+              Prints a QR code linking to the public verification page of each issued certificate. Hidden when verification is
+              turned off in Settings. Previews link to a sample page.
+            </p>}
           <Field label="Size (mm)"><Num value={p.sizeMm} min={10} max={80} onChange={(v) => set('sizeMm', v)} /></Field>
           <Field label="Alignment"><Select value={p.align} onChange={(v) => set('align', v)} options={['left', 'center', 'right']} /></Field>
           <Field label="Caption under the code" wide><Text value={p.caption} onChange={(v) => set('caption', v)} /></Field>

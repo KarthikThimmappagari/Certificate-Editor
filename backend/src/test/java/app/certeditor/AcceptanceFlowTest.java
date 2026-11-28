@@ -445,7 +445,6 @@ class AcceptanceFlowTest {
 
         // Resend to another address; bad input and revoked certificates are refused.
         call(post("/api/w/" + ws + "/certificates/" + id + "/send"), issuer, Map.of("email", "not-an-email"), 422);
-        call(post("/api/w/" + ws + "/certificates/" + id + "/send"), editor, Map.of(), 403);
         call(post("/api/w/" + ws + "/certificates/" + id + "/send"), issuer, Map.of("email", "hr@example.com"), 200);
         waitDelivery(id, "hr@example.com", "LOGGED");
         call(post("/api/w/" + ws + "/certificates/" + certId + "/send"), issuer, Map.of(), 409);   // revoked earlier

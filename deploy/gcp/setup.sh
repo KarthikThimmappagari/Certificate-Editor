@@ -76,7 +76,11 @@ if ! gcloud secrets describe certeditor-mail-password >/dev/null 2>&1; then
   printf '%s' "$MAILPW" | gcloud secrets create certeditor-mail-password --replication-policy automatic --data-file=-
   unset MAILPW
 fi
-for s in certeditor-db-password certeditor-mail-password; do
+say "Mail webhook secret (for provider delivery/bounce reports)"
+if ! gcloud secrets describe certeditor-mail-webhook-secret >/dev/null 2>&1; then
+  openssl rand -hex 24 | tr -d '\n' | gcloud secrets create certeditor-mail-webhook-secret --replication-policy automatic --data-file=-
+fi
+for s in certeditor-db-password certeditor-mail-password certeditor-mail-webhook-secret; do
   gcloud secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor >/dev/null
 done
 

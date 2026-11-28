@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Sends e-mail through SMTP when MAIL_HOST is set. Without it (local runs) the message, including
@@ -67,6 +68,12 @@ public class Mailer {
      * display name of MAIL_FROM (the address stays the configured, verified one).
      */
     public Result deliver(String to, String subject, String body, String senderName, String replyTo, String filename, byte[] attachment) {
+        return deliver(to, subject, body, senderName, replyTo, filename, attachment, Map.of());
+    }
+
+    /** As above, adding headers (e.g. X-CE-Delivery, which a mail provider can echo back in delivery events). */
+    public Result deliver(String to, String subject, String body, String senderName, String replyTo, String filename, byte[] attachment,
+                          Map<String, String> headers) {
         synchronized (recent) {
             recent.addFirst(new Sent(to, subject, body));
             while (recent.size() > 20) recent.removeLast();
@@ -86,6 +93,7 @@ public class Mailer {
             if (replyTo != null && !replyTo.isBlank()) h.setReplyTo(replyTo);
             h.setSubject(subject);
             h.setText(body, false);
+            for (Map.Entry<String, String> e : headers.entrySet()) if (e.getValue() != null) m.setHeader(e.getKey(), e.getValue());
             if (attachment != null) h.addAttachment(filename, new org.springframework.core.io.ByteArrayResource(attachment), "application/pdf");
             s.send(m);
             return new Result("SENT", null);

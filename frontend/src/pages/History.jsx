@@ -5,6 +5,7 @@ import { Ban, Check, Download, ExternalLink, FileText, Mail, RotateCcw, Search, 
 import { useWorkspace, can } from '../workspace.jsx';
 import { useAuth } from '../auth.jsx';
 import { DeliverySummary } from './Issue.jsx';
+import { DeliveryList, SharePanel } from '../components/Sharing.jsx';
 import { Empty, Modal, PageHead, Spinner, StatusBadge, confirmDialog, errorText, fmtDate, useLoad } from '../components/ui.jsx';
 
 const PAGE = 50;
@@ -120,7 +121,7 @@ function Detail({ id, onClose, onChanged }) {
             <a className="btn primary" href={ws.api.certificatePdfUrl(c.id)}><Download size={14} /> Download original PDF</a>
             <a className="btn" href={ws.api.certificatePdfUrl(c.id, true)} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Open</a>
             {c.verifyUrl && <a className="btn" href={c.verifyUrl} target="_blank" rel="noreferrer">Verification page</a>}
-            {can(ws, 'ISSUE') && c.status !== 'REVOKED' && <button type="button" className="btn" onClick={() => setSendTo(c.recipientEmail || '')}><Mail size={14} /> E-mail</button>}
+            {can(ws, 'SHARE') && c.status !== 'REVOKED' && <button type="button" className="btn" onClick={() => setSendTo(c.recipientEmail || '')}><Mail size={14} /> E-mail</button>}
             {can(ws, 'ISSUE') && c.status !== 'REVOKED' && (
               <Link className="btn" to={`/w/${ws.id}/issue?template=${c.templateId}&mode=single&renew=${c.id}`} title="Issue a new certificate with these details"><RotateCcw size={14} /> Renew</Link>)}
             <div className="spacer" />
@@ -132,14 +133,8 @@ function Detail({ id, onClose, onChanged }) {
               <button type="button" className="btn primary" onClick={send}>Send</button>
               <button type="button" className="btn ghost" onClick={() => setSendTo(null)}>Cancel</button>
             </div>)}
-          {deliveries?.length > 0 && (
-            <div>
-              <h4 style={{ margin: '8px 0 4px' }}>E-mail deliveries</h4>
-              <table className="table small"><tbody>{deliveries.map((d) => (
-                <tr key={d.id}><td>{d.email}</td><td><StatusBadge status={d.status} /></td>
-                  <td className="small">{d.sentAt ? fmtDate(d.sentAt) : fmtDate(d.createdAt)}{d.attempts > 1 ? ` · ${d.attempts} attempts` : ''}</td>
-                  <td className="small text-error">{d.status === 'LOGGED' ? <span className="muted">SMTP not configured: written to the server log</span> : d.error}</td></tr>))}</tbody></table>
-            </div>)}
+          <DeliveryList deliveries={deliveries} onChanged={reloadDeliveries} />
+          <SharePanel targetType="CERTIFICATE" targetId={c.id} unavailable={c.status === 'REVOKED'} />
         </div>
       )}
     </Modal>

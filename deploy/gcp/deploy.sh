@@ -34,6 +34,7 @@ ENV+="##DATABASE_USER=${DB_USER}##STORAGE_DRIVER=gcs##GCS_BUCKET=${GCS_BUCKET}##
 ENV+="##MAIL_HOST=${MAIL_HOST}##MAIL_PORT=${MAIL_PORT}##MAIL_USERNAME=${MAIL_USERNAME}##MAIL_FROM=${MAIL_FROM}"
 ENV+="##COOKIE_SECURE=true##ALLOW_SIGNUP=${ALLOW_SIGNUP}##APP_TIMEZONE=${APP_TIMEZONE}##SESSION_DAYS=${SESSION_DAYS}"
 ENV+="##ISSUE_WORKER_THREADS=${ISSUE_WORKER_THREADS}##MAX_BATCH_ROWS=${MAX_BATCH_ROWS}##APP_VERSION=${TAG}"
+ENV+="##DOCUMENT_MAX_MB=${DOCUMENT_MAX_MB:-25}##DOCUMENT_MAX_PAGES=${DOCUMENT_MAX_PAGES:-500}##UPLOAD_MAX_MB=$(( ${DOCUMENT_MAX_MB:-25} + 5 ))"
 [ -n "$URL" ] && ENV+="##APP_PUBLIC_URL=${URL}"
 
 say "Deploying Cloud Run service $SERVICE"
@@ -42,7 +43,7 @@ say "Deploying Cloud Run service $SERVICE"
 gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --service-account "$SA" \
   --port 8090 --cpu "$RUN_CPU" --memory "$RUN_MEMORY" --min-instances 1 --max-instances 1 --no-cpu-throttling \
   --timeout 300 --allow-unauthenticated --set-env-vars "$ENV" \
-  --set-secrets "DATABASE_PASSWORD=certeditor-db-password:latest,MAIL_PASSWORD=certeditor-mail-password:latest"
+  --set-secrets "DATABASE_PASSWORD=certeditor-db-password:latest,MAIL_PASSWORD=certeditor-mail-password:latest,MAIL_WEBHOOK_SECRET=certeditor-mail-webhook-secret:latest"
 
 if [ -z "$URL" ]; then
   URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')

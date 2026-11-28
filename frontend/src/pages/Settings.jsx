@@ -20,11 +20,13 @@ export default function Settings() {
     <div className="page settings">
       <PageHead title="Settings" sub={manage ? 'Branding, numbering, verification, team and API access for this workspace.' : 'Only owners can change settings.'} />
       <Branding manage={manage} />
+      <BrandKit manage={manage} />
       <Numbering manage={manage} />
       <Verification manage={manage} />
       <Approval manage={manage} />
       <Delivery manage={manage} />
       <Members manage={manage} />
+      <Permissions manage={manage} />
       {manage && <ApiKeys />}
       {manage && <AuditLog />}
     </div>
@@ -114,6 +116,86 @@ function Verification({ manage }) {
   );
 }
 
+const PERMS = [
+  ['EDIT', 'Edit templates, brochures, library documents and PDFs'],
+  ['PUBLISH', 'Publish templates and brochures; approve library documents'],
+  ['ISSUE', 'Issue certificates and manage recipients'],
+  ['SHARE', 'Share by link or e-mail (including certificate e-mails)'],
+  ['REVOKE', 'Revoke certificates and withdraw share links'],
+  ['APPROVE', 'Approve batches before they are issued'],
+];
+
+/** Who may do what, per role. Owners always have everything; settings and members stay with owners. */
+function Permissions({ manage }) {
+  const [p, setP, save] = useDraft('permissions');
+  const roles = ['EDITOR', 'ISSUER', 'VIEWER'];
+  const toggle = (role, perm, on) => {
+    const cur = new Set(p[role] || []);
+    if (on) cur.add(perm); else cur.delete(perm);
+    setP({ ...p, [role]: [...cur].sort() });
+  };
+  return (
+    <Section title="Permissions" sub="Choose what each role may do. The server enforces these on every request. Owners can do everything, and only owners manage settings, members and API keys.">
+      <div className="table-scroll"><table className="table small">
+        <thead><tr><th>Permission</th>{roles.map((r) => <th key={r}>{r.toLowerCase()}</th>)}</tr></thead>
+        <tbody>{PERMS.map(([perm, label]) => (
+          <tr key={perm}><td>{label}</td>{roles.map((r) => (
+            <td key={r}><input type="checkbox" aria-label={`${r} ${perm}`} disabled={!manage} checked={(p[r] || []).includes(perm)}
+              onChange={(e) => toggle(r, perm, e.target.checked)} /></td>))}</tr>))}</tbody>
+      </table></div>
+      {manage && <button type="button" className="btn primary" onClick={() => save()}>Save permissions</button>}
+    </Section>
+  );
+}
+
+/** Brand kit: colours, font, tagline, signatories and approved text, reusable in certificates and brochures. */
+function BrandKit({ manage }) {
+  const ws = useWorkspace();
+  const [k, setK, save] = useDraft('brandKit');
+  const { data: assets } = useLoad(() => ws.api.assets(), [ws.id]);
+  const setList = (name, i, field, v) => setK({ ...k, [name]: k[name].map((x, j) => (j === i ? { ...x, [field]: v } : x)) });
+  const add = (name, item) => setK({ ...k, [name]: [...(k[name] || []), item] });
+  const remove = (name, i) => setK({ ...k, [name]: k[name].filter((_, j) => j !== i) });
+  return (
+    <Section title="Brand kit" sub="Shared by certificate templates and brochures. Use it in the editor (Brand panel, signature blocks) or in text as {{brand.copy.key}}, {{brand.tagline}}, {{brand.secondaryColor}}.">
+      <div className="form-grid">
+        <label className="field"><span className="field-label">Secondary colour</span>
+          <input type="color" value={k.secondaryColor || '#c9a227'} disabled={!manage} onChange={(e) => setK({ ...k, secondaryColor: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Accent / background colour</span>
+          <input type="color" value={k.accentColor || '#f4f1e8'} disabled={!manage} onChange={(e) => setK({ ...k, accentColor: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Font family</span>
+          <input value={k.fontFamily || ''} placeholder="Georgia, serif" disabled={!manage} onChange={(e) => setK({ ...k, fontFamily: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Tagline</span>
+          <input value={k.tagline || ''} disabled={!manage} onChange={(e) => setK({ ...k, tagline: e.target.value })} /></label>
+      </div>
+      <h3>Signatories</h3>
+      {(k.signatories || []).map((s, i) => (
+        <div key={i} className="form-grid">
+          <label className="field"><span className="field-label">Key</span><input value={s.key} placeholder="director" disabled={!manage} onChange={(e) => setList('signatories', i, 'key', e.target.value)} /></label>
+          <label className="field"><span className="field-label">Name</span><input value={s.name} disabled={!manage} onChange={(e) => setList('signatories', i, 'name', e.target.value)} /></label>
+          <label className="field"><span className="field-label">Title</span><input value={s.title} disabled={!manage} onChange={(e) => setList('signatories', i, 'title', e.target.value)} /></label>
+          <label className="field"><span className="field-label">Signature image</span>
+            <select value={s.signatureAssetId || ''} disabled={!manage} onChange={(e) => setList('signatories', i, 'signatureAssetId', e.target.value ? Number(e.target.value) : null)}>
+              <option value="">None</option>{(assets || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          {manage && <button type="button" className="icon-btn danger" title="Remove" onClick={() => remove('signatories', i)}><Trash2 size={14} /></button>}
+        </div>))}
+      {manage && <button type="button" className="btn small" onClick={() => add('signatories', { key: '', name: '', title: '', signatureAssetId: null })}>Add signatory</button>}
+      <p className="muted small">Upload signature images in the template editor's image library. Signature blocks can pick a signatory, so a change here applies to everything issued or exported from then on (already-issued PDFs never change).</p>
+      <h3>Approved text</h3>
+      {(k.copy || []).map((c, i) => (
+        <div key={i} className="form-grid">
+          <label className="field"><span className="field-label">Key</span><input value={c.key} placeholder="about_us" disabled={!manage} onChange={(e) => setList('copy', i, 'key', e.target.value)} /></label>
+          <label className="field"><span className="field-label">Title</span><input value={c.title} disabled={!manage} onChange={(e) => setList('copy', i, 'title', e.target.value)} /></label>
+          <label className="field" style={{ gridColumn: '1/-1' }}><span className="field-label">Text</span>
+            <textarea rows={3} value={c.text} disabled={!manage} maxLength={3000} onChange={(e) => setList('copy', i, 'text', e.target.value)} /></label>
+          {manage && <button type="button" className="icon-btn danger" title="Remove" onClick={() => remove('copy', i)}><Trash2 size={14} /></button>}
+        </div>))}
+      {manage && <button type="button" className="btn small" onClick={() => add('copy', { key: '', title: '', text: '' })}>Add text block</button>}
+      {manage && <div style={{ marginTop: 12 }}><button type="button" className="btn primary" onClick={() => save()}>Save brand kit</button></div>}
+    </Section>
+  );
+}
+
 function Approval({ manage }) {
   const [a, setA, save] = useDraft('approval');
   return (
@@ -136,10 +218,16 @@ function Delivery({ manage }) {
           <input value={d.subject || ''} disabled={!manage} maxLength={200} onChange={(e) => setD({ ...d, subject: e.target.value })} /></label>
         <label className="field"><span className="field-label">Message</span>
           <textarea rows={7} value={d.message || ''} disabled={!manage} maxLength={4000} onChange={(e) => setD({ ...d, message: e.target.value })} /></label>
-        <p className="muted small">Placeholders: <code>{'{{name}}'}</code> <code>{'{{certificateNo}}'}</code> <code>{'{{certificateType}}'}</code> <code>{'{{org}}'}</code> <code>{'{{verifyUrl}}'}</code>.
+        <p className="muted small">Placeholders: <code>{'{{name}}'}</code> <code>{'{{downloadUrl}}'}</code> <code>{'{{certificateNo}}'}</code> <code>{'{{certificateType}}'}</code> <code>{'{{org}}'}</code> <code>{'{{verifyUrl}}'}</code>.
           Lines with the verification link are left out when verification is off.</p>
-        <label className="toggle"><input type="checkbox" checked={d.attachPdf !== false} disabled={!manage}
-          onChange={(e) => setD({ ...d, attachPdf: e.target.checked })} /> Attach the PDF</label>
+        <label className="toggle"><input type="checkbox" checked={d.includeLink !== false} disabled={!manage}
+          onChange={(e) => setD({ ...d, includeLink: e.target.checked })} /> Include a personal download link (<code>{'{{downloadUrl}}'}</code>), which you can withdraw later</label>
+        {d.includeLink !== false && (
+          <label className="field"><span className="field-label">Download links expire after</span>
+            <select value={d.linkDays ?? 30} disabled={!manage} onChange={(e) => setD({ ...d, linkDays: Number(e.target.value) })}>
+              {[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'Never']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}
+        <label className="toggle"><input type="checkbox" checked={!!d.attachPdf} disabled={!manage}
+          onChange={(e) => setD({ ...d, attachPdf: e.target.checked })} /> Also attach the PDF (cannot be withdrawn once sent)</label>
       </div>
       {manage && <button type="button" className="btn primary" onClick={() => save()}>Save e-mail</button>}
     </Section>

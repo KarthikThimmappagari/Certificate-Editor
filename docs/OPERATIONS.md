@@ -110,3 +110,23 @@ stored, and reprints return the stored PDF.
 - Template output is sanitised (no scripts, event handlers, frames or external resources) and the
   PDF renderer loads only inline `data:image/` resources, so templates cannot fetch URLs.
 - Sign-in, password reset and verification lookups are rate-limited per instance.
+- Share links are random 256-bit tokens stored only as SHA-256 hashes; they expire and can be
+  withdrawn. A token is kept in plain text only until its e-mail has been sent. Downloading needs
+  an active link or workspace access; the public QR page never serves the file.
+- Library PDFs are checked on the server (PDF signature, PDFBox parse, encryption, size and page
+  limits). Stored files are never modified: PDF tools and brochure exports always write new files.
+- Permissions per role (Settings → Permissions) are enforced on the server for every request;
+  `MANAGE` (settings, members, API keys) stays with owners.
+
+## Document workspace settings
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DOCUMENT_MAX_MB` | 25 | Largest PDF accepted into the library (uploads and tool results) |
+| `DOCUMENT_MAX_PAGES` | 500 | Most pages per library PDF (and per merge result) |
+| `UPLOAD_MAX_MB` | 30 | Largest multipart request; keep it at or above `DOCUMENT_MAX_MB` |
+| `MAIL_WEBHOOK_SECRET` | empty | Enables `POST /api/public/mail-events` for provider delivery/bounce reports |
+
+Watermarks and overlays use Helvetica for Latin text and DejaVu Sans (installed in the Docker image)
+for other scripts. In-app settings (brand kit, permissions, e-mail link expiry) live in each
+workspace's Settings page and need no server configuration.

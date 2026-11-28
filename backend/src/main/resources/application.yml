@@ -23,8 +23,8 @@ spring:
     locations: classpath:db/migration
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      max-file-size: ${UPLOAD_MAX_MB:30}MB
+      max-request-size: ${UPLOAD_MAX_MB:30}MB
   jackson:
     default-property-inclusion: non_null
     serialization:
@@ -59,6 +59,11 @@ app:
   session-days: ${SESSION_DAYS:14}
   allow-signup: ${ALLOW_SIGNUP:true}
   mail-from: ${MAIL_FROM:Certificate Editor <no-reply@localhost>}
+  # Shared secret for POST /api/public/mail-events (provider delivery/bounce reports). Empty = disabled.
+  mail-webhook-secret: ${MAIL_WEBHOOK_SECRET:}
+  documents:
+    max-mb: ${DOCUMENT_MAX_MB:25}            # largest PDF accepted into the library
+    max-pages: ${DOCUMENT_MAX_PAGES:500}
   storage:
     driver: ${STORAGE_DRIVER:local}          # local | s3 | gcs
     local-dir: ${STORAGE_LOCAL_DIR:./data/files}

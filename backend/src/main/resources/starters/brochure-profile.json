@@ -1,0 +1,447 @@
+{
+ "key": "brochure-profile",
+ "order": 21,
+ "docType": "BROCHURE",
+ "name": "Company profile",
+ "category": "profile",
+ "description": "Two-page company profile: who you are, services, facts and figures, leadership sign-off and contacts.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "PORTRAIT",
+   "margin": [
+    12,
+    14,
+    12,
+    14
+   ]
+  },
+  "theme": {
+   "fontFamily": "Arial, Helvetica, sans-serif",
+   "fontSize": 12,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "none",
+    "width": 0,
+    "color": "#1f3a93",
+    "padding": 0,
+    "radius": 0,
+    "fullHeight": false
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "p24",
+    "name": "Profile",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "b14",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "layout": "logo-center",
+       "logoSource": "org",
+       "logoHeightMm": 16,
+       "name": "{{org.name}}",
+       "nameSize": 20,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{brand.tagline}}"
+       ],
+       "lineSize": 10,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1,
+       "ruleColor": "#cccccc"
+      }
+     },
+     {
+      "id": "b15",
+      "type": "spacer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "heightMm": 4
+      }
+     },
+     {
+      "id": "b16",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Company profile",
+       "subtitle": "{{brand.tagline}}",
+       "size": 30,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0.5
+      }
+     },
+     {
+      "id": "b17",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "fontSize": 13,
+       "marginBottomMm": 5
+      },
+      "props": {
+       "text": "{{#if brand.copy.about_us}}{{brand.copy.about_us}}{{else}}Add an \"about_us\" text block to your brand kit (Settings → Brand kit) and it appears here on every brochure.{{/if}}",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b20",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "b18",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "left",
+            "marginBottomMm": 3
+           },
+           "props": {
+            "text": "**What we do**\n• Accredited training courses\n• On-site workshops\n• Assessments and certification\n• Refresher and renewal programmes",
+            "highlightValues": "none",
+            "lineHeight": 1.5,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "b19",
+           "type": "staticTable",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "marginBottomMm": 3
+           },
+           "props": {
+            "caption": "",
+            "headers": [
+             "Facts",
+             ""
+            ],
+            "rows": [
+             [
+              "Founded",
+              "1998"
+             ],
+             [
+              "Learners trained",
+              "25,000+"
+             ],
+             [
+              "Trainers",
+              "40"
+             ],
+             [
+              "Locations",
+              "3 cities"
+             ]
+            ],
+            "headerBg": "#eeeeee",
+            "fontSize": 11
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "b21",
+      "type": "divider",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 2,
+       "marginBottomMm": 3
+      },
+      "props": {
+       "thickness": 1,
+       "lineStyle": "solid",
+       "color": "#cccccc"
+      }
+     },
+     {
+      "id": "b22",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "**Our approach**\nPractical, small-group sessions led by working professionals, with clear outcomes and certificates that can be verified online.",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b23",
+      "type": "footer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "text": "{{org.name}} · page 1"
+      }
+     }
+    ]
+   },
+   {
+    "id": "p35",
+    "name": "Services and contact",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "b25",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "layout": "logo-left-text-left",
+       "logoSource": "org",
+       "logoHeightMm": 16,
+       "name": "{{org.name}}",
+       "nameSize": 20,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{brand.tagline}}"
+       ],
+       "lineSize": 10,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1,
+       "ruleColor": "#cccccc"
+      }
+     },
+     {
+      "id": "b26",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Services",
+       "subtitle": "",
+       "size": 22,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0.5
+      }
+     },
+     {
+      "id": "b27",
+      "type": "staticTable",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 3
+      },
+      "props": {
+       "caption": "",
+       "headers": [
+        "Programme",
+        "Format",
+        "Duration"
+       ],
+       "rows": [
+        [
+         "Fire safety",
+         "Classroom + drill",
+         "1 day"
+        ],
+        [
+         "First aid",
+         "Blended",
+         "2 days"
+        ],
+        [
+         "Workplace safety",
+         "On-site",
+         "Half day"
+        ],
+        [
+         "Train the trainer",
+         "Classroom",
+         "3 days"
+        ]
+       ],
+       "headerBg": "#eeeeee",
+       "fontSize": 11
+      }
+     },
+     {
+      "id": "b28",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "All programmes can be tailored to your sites and schedules.",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b29",
+      "type": "spacer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "heightMm": 6
+      }
+     },
+     {
+      "id": "b33",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 60,
+         "blocks": [
+          {
+           "id": "b30",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "left",
+            "marginBottomMm": 3
+           },
+           "props": {
+            "text": "**Contact us**\n{{org.address}}\n{{org.phone}} · {{org.email}} · {{org.website}}",
+            "highlightValues": "none",
+            "lineHeight": 1.5,
+            "italic": false,
+            "justify": false
+           }
+          },
+          {
+           "id": "b31",
+           "type": "signatures",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "gapMm": 10,
+            "line": true,
+            "align": "left",
+            "items": [
+             {
+              "label": "Signatory",
+              "name": "",
+              "imageData": "",
+              "imageAsset": "",
+              "brandSignatory": "director"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 40,
+         "blocks": [
+          {
+           "id": "b32",
+           "type": "qr",
+           "hidden": false,
+           "showIf": "",
+           "style": {},
+           "props": {
+            "sizeMm": 24,
+            "align": "right",
+            "caption": "Visit our website",
+            "target": "url",
+            "url": "https://example.com"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "b34",
+      "type": "footer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "text": "{{org.name}} · page 2"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [],
+ "testData": {}
+}

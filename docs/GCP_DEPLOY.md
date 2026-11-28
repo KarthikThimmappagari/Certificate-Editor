@@ -73,6 +73,19 @@ certificate e-mails land in spam.
 7. **Delete smoke data.** Remove the smoke workspace and accounts from step 3, or rebuild the
    database before onboarding a customer.
 
+## Document workspace on Cloud Run
+
+- Library PDFs, PDF-tool results and brochure exports go to the same private bucket as certificates.
+  Cloud Run accepts requests up to 32 MB, so keep `DOCUMENT_MAX_MB` at 25 (the default) or lower.
+- PDF tools run in memory. With the default 1 GiB instance, 25 MB / 500-page files are fine; raise
+  `RUN_MEMORY` to 2Gi if people regularly merge several large PDFs.
+- Share links use `APP_PUBLIC_URL` (`/s/<token>`), so set the final domain before e-mailing links.
+- Provider delivery reports (optional): `setup.sh` stores a random `MAIL_WEBHOOK_SECRET`. Point your
+  mail provider's event webhook (or a small relay) at `POST https://<domain>/api/public/mail-events`
+  with header `X-Webhook-Secret` and body `{"ref": "<X-CE-Delivery header>", "event": "delivered|bounced|..."}`.
+  Providers use their own payload formats, so a mapping step is usually needed. Without it, the app
+  still records "submitted to the mail server" and failures.
+
 ## Operating it
 
 | Task | How |

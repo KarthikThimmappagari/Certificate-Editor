@@ -92,6 +92,47 @@ public class RenderService {
         }
     }
 
+    /**
+     * The workspace brand kit for templates: {{brand.primaryColor}}, {{brand.tagline}},
+     * {{brand.copy.about_us}} (approved text, line breaks kept) and
+     * {{brand.signatories.principal.name}} / .title / .signature (image, loaded only if used).
+     */
+    @SuppressWarnings("unchecked")
+    Map<String, Object> brand(long workspaceId, Map<String, Object> settings) {
+        Map<String, Object> branding = (Map<String, Object>) settings.get("branding");
+        Map<String, Object> kit = (Map<String, Object>) settings.get("brandKit");
+        Map<String, Object> b = new LinkedHashMap<>();
+        b.put("primaryColor", branding.get("primaryColor"));
+        b.put("secondaryColor", kit.get("secondaryColor"));
+        b.put("accentColor", kit.get("accentColor"));
+        b.put("fontFamily", kit.get("fontFamily"));
+        b.put("tagline", kit.get("tagline"));
+        Map<String, Object> copy = new LinkedHashMap<>();
+        for (Map<String, Object> c : (List<Map<String, Object>>) kit.getOrDefault("copy", List.of())) {
+            String html = app.certeditor.engine.Html.escape(String.valueOf(c.get("text"))).replace("\r\n", "\n").replace("\n", "<br/>");
+            copy.put((String) c.get("key"), new com.github.jknack.handlebars.Handlebars.SafeString(html));
+        }
+        b.put("copy", copy);
+        Map<String, Object> sigs = new LinkedHashMap<>();
+        for (Map<String, Object> sg : (List<Map<String, Object>>) kit.getOrDefault("signatories", List.of())) {
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("name", sg.get("name"));
+            one.put("title", sg.get("title"));
+            if (sg.get("signatureAssetId") instanceof Number n) one.put("signature", new LazyDataUri(() -> assets.dataUri(workspaceId, n.longValue())));
+            sigs.put((String) sg.get("key"), one);
+        }
+        b.put("signatories", sigs);
+        return b;
+    }
+
+    /** A data URI computed the first time a template prints it. */
+    static final class LazyDataUri {
+        private final java.util.function.Supplier<String> load;
+        private String value;
+        LazyDataUri(java.util.function.Supplier<String> load) { this.load = load; }
+        @Override public synchronized String toString() { if (value == null) value = load.get(); return value; }
+    }
+
     public Map<String, Object> model(long workspaceId, List<FieldDef> fields, Map<String, Object> values, CertInfo cert) {
         Map<String, Object> settings = workspaces.settings(workspaceId);
         @SuppressWarnings("unchecked") Map<String, Object> branding = (Map<String, Object>) settings.get("branding");
@@ -114,6 +155,7 @@ public class RenderService {
         Object logoId = settings.get("logoAssetId");
         org.put("logoUrl", logoId instanceof Number n ? assets.dataUri(workspaceId, n.longValue()) : "");
         model.put("org", org);
+        model.put("brand", brand(workspaceId, settings));
 
         boolean preview = cert == null || cert.number() == null;
         Map<String, Object> c = new LinkedHashMap<>();

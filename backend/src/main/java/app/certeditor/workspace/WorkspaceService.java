@@ -66,9 +66,11 @@ public class WorkspaceService {
         return Map.of("id", id, "name", n, "role", "OWNER");
     }
 
-    public static final List<String> SECTIONS = List.of("branding", "numbering", "verification", "approval", "delivery");
+    public static final List<String> SECTIONS = List.of("branding", "numbering", "verification", "approval", "delivery", "brandKit", "permissions");
+    private static final Pattern SLUG = Pattern.compile("^[a-z][a-z0-9_]{0,29}$");
     public static final String DEFAULT_SUBJECT = "Your certificate from {{org}}";
-    public static final String DEFAULT_MESSAGE = "Dear {{name}},\n\nPlease find attached your certificate {{certificateNo}} ({{certificateType}}).\n"
+    public static final String DEFAULT_MESSAGE = "Dear {{name}},\n\nYour certificate {{certificateNo}} ({{certificateType}}) is ready.\n"
+            + "Download it here: {{downloadUrl}}\n"
             + "Anyone can check that it is genuine at {{verifyUrl}}\n\nRegards,\n{{org}}";
 
     static Map<String, Object> defaultSettings(String name) {
@@ -77,7 +79,19 @@ public class WorkspaceService {
         s.put("numbering", new LinkedHashMap<>(Map.of("prefix", "CERT-", "includeYear", true, "padding", 5)));
         s.put("verification", new LinkedHashMap<>(Map.of("enabled", true, "showRecipientName", true, "showIssueDate", true, "showTemplateName", true)));
         s.put("approval", new LinkedHashMap<>(Map.of("requireForBatches", false)));
-        s.put("delivery", new LinkedHashMap<>(Map.of("subject", DEFAULT_SUBJECT, "message", DEFAULT_MESSAGE, "attachPdf", true)));
+        s.put("delivery", new LinkedHashMap<>(Map.of("subject", DEFAULT_SUBJECT, "message", DEFAULT_MESSAGE, "attachPdf", false,
+                "includeLink", true, "linkDays", 30)));
+        Map<String, Object> kit = new LinkedHashMap<>();
+        kit.put("secondaryColor", "#c9a227");
+        kit.put("accentColor", "#f4f1e8");
+        kit.put("fontFamily", "");
+        kit.put("tagline", "");
+        kit.put("signatories", List.of());
+        kit.put("copy", List.of());
+        s.put("brandKit", kit);
+        Map<String, Object> perms = new LinkedHashMap<>();
+        for (Role r : List.of(Role.EDITOR, Role.ISSUER, Role.VIEWER)) perms.put(r.name(), r.perms().stream().map(Enum::name).sorted().toList());
+        s.put("permissions", perms);
         return s;
     }
 
@@ -138,11 +152,122 @@ public class WorkspaceService {
         if (message.isEmpty() || message.length() > 4000) throw ApiException.invalid("The e-mail message must be 1-4000 characters.", Map.of("message", "invalid"));
         delivery.put("subject", subject);
         delivery.put("message", message);
-        delivery.put("attachPdf", !Boolean.FALSE.equals(delivery.get("attachPdf")));
+        delivery.put("attachPdf", Boolean.TRUE.equals(delivery.get("attachPdf")));
+        delivery.put("includeLink", !Boolean.FALSE.equals(delivery.get("includeLink")));
+        int linkDays = delivery.get("linkDays") instanceof Number n ? n.intValue() : 30;
+        if (linkDays < 0 || linkDays > 3650) throw ApiException.invalid("Link validity must be 0 (no expiry) to 3650 days.", Map.of("linkDays", "range"));
+        delivery.put("linkDays", linkDays);
+        if (!Boolean.TRUE.equals(delivery.get("attachPdf")) && !Boolean.TRUE.equals(delivery.get("includeLink"))) {
+            throw ApiException.invalid("Certificate e-mails need a download link, an attached PDF, or both.", Map.of("includeLink", "required"));
+        }
+        next.put("brandKit", cleanBrandKit(workspaceId, (Map<String, Object>) next.get("brandKit")));
+        next.put("permissions", cleanPermissions((Map<String, Object>) next.get("permissions")));
 
         jdbc.update("UPDATE workspaces SET name = ?, settings = ? WHERE id = ?", name, Json.write(next), workspaceId);
-        audit.log(workspaceId, actor, "settings.update", "workspace:" + workspaceId, null);
+        List<String> changed = new java.util.ArrayList<>();
+        for (String section : SECTIONS) if (input.containsKey(section)) changed.add(section);
+        audit.log(workspaceId, actor, changed.contains("permissions") ? "permissions.update" : "settings.update", "workspace:" + workspaceId,
+                String.join(", ", changed));
         return settings(workspaceId);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> cleanBrandKit(long ws, Map<String, Object> in) {
+        Map<String, Object> k = new LinkedHashMap<>();
+        for (String c : List.of("secondaryColor", "accentColor")) {
+            String v = in.get(c) == null ? "" : in.get(c).toString().trim();
+            if (!COLOR.matcher(v).matches()) throw ApiException.invalid("Brand colours must look like #1f3a93.", Map.of(c, "invalid"));
+            k.put(c, v);
+        }
+        String font = in.get("fontFamily") == null ? "" : in.get("fontFamily").toString().trim();
+        if (!font.matches("^[A-Za-z0-9 ,'\"-]{0,80}$")) throw ApiException.invalid("The font family may use letters, digits, spaces, commas and quotes.", Map.of("fontFamily", "invalid"));
+        k.put("fontFamily", font);
+        String tagline = in.get("tagline") == null ? "" : in.get("tagline").toString().trim();
+        if (tagline.length() > 200) throw ApiException.invalid("The tagline is too long (200 max).", Map.of("tagline", "too_long"));
+        k.put("tagline", tagline);
+
+        List<Map<String, Object>> signatories = new java.util.ArrayList<>();
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        if (in.get("signatories") instanceof List<?> list) {
+            if (list.size() > 10) throw ApiException.invalid("Up to 10 signatories.", Map.of("signatories", "too_many"));
+            for (Object o : list) {
+                if (!(o instanceof Map<?, ?> m)) continue;
+                String key = String.valueOf(m.get("key") == null ? "" : m.get("key")).trim();
+                String name = String.valueOf(m.get("name") == null ? "" : m.get("name")).trim();
+                String title = String.valueOf(m.get("title") == null ? "" : m.get("title")).trim();
+                if (!SLUG.matcher(key).matches()) throw ApiException.invalid("Signatory keys use lower-case letters, digits and _ (e.g. principal).", Map.of("signatories", "key"));
+                if (!keys.add(key)) throw ApiException.invalid("Signatory key '" + key + "' is used twice.", Map.of("signatories", "duplicate"));
+                if (name.isEmpty() || name.length() > 120 || title.length() > 120) throw ApiException.invalid("Each signatory needs a name (120 max) and a title (120 max).", Map.of("signatories", "name"));
+                Long asset = m.get("signatureAssetId") instanceof Number n ? n.longValue() : null;
+                if (asset != null) {
+                    Integer found = jdbc.queryForObject("SELECT COUNT(*) FROM assets WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", Integer.class, asset, ws);
+                    if (found == null || found == 0) throw ApiException.invalid("The signature image for " + name + " was not found.", Map.of("signatories", "asset"));
+                }
+                Map<String, Object> sig = new LinkedHashMap<>();
+                sig.put("key", key);
+                sig.put("name", name);
+                sig.put("title", title);
+                sig.put("signatureAssetId", asset);
+                signatories.add(sig);
+            }
+        }
+        k.put("signatories", signatories);
+
+        List<Map<String, Object>> copy = new java.util.ArrayList<>();
+        java.util.Set<String> copyKeys = new java.util.HashSet<>();
+        if (in.get("copy") instanceof List<?> list) {
+            if (list.size() > 30) throw ApiException.invalid("Up to 30 approved text blocks.", Map.of("copy", "too_many"));
+            for (Object o : list) {
+                if (!(o instanceof Map<?, ?> m)) continue;
+                String key = String.valueOf(m.get("key") == null ? "" : m.get("key")).trim();
+                String title = String.valueOf(m.get("title") == null ? "" : m.get("title")).trim();
+                String text = String.valueOf(m.get("text") == null ? "" : m.get("text")).trim();
+                if (!SLUG.matcher(key).matches()) throw ApiException.invalid("Text block keys use lower-case letters, digits and _ (e.g. about_us).", Map.of("copy", "key"));
+                if (!copyKeys.add(key)) throw ApiException.invalid("Text block key '" + key + "' is used twice.", Map.of("copy", "duplicate"));
+                if (text.isEmpty() || text.length() > 3000 || title.length() > 120) throw ApiException.invalid("Each text block needs text (3000 max).", Map.of("copy", "text"));
+                copy.add(new LinkedHashMap<>(Map.of("key", key, "title", title.isEmpty() ? key : title, "text", text)));
+            }
+        }
+        k.put("copy", copy);
+        return k;
+    }
+
+    private Map<String, Object> cleanPermissions(Map<String, Object> in) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Role r : List.of(Role.EDITOR, Role.ISSUER, Role.VIEWER)) {
+            java.util.TreeSet<String> set = new java.util.TreeSet<>();
+            if (in.get(r.name()) instanceof List<?> list) {
+                for (Object o : list) {
+                    Perm p;
+                    try { p = Perm.valueOf(String.valueOf(o)); } catch (IllegalArgumentException e) {
+                        throw ApiException.invalid("Unknown permission '" + o + "'.", Map.of("permissions", "unknown"));
+                    }
+                    if (p == Perm.MANAGE) throw ApiException.invalid("Managing the workspace stays with owners.", Map.of("permissions", "manage"));
+                    set.add(p.name());
+                }
+            } else {
+                r.perms().forEach(p -> set.add(p.name()));
+            }
+            set.add(Perm.VIEW.name());
+            out.put(r.name(), List.copyOf(set));
+        }
+        return out;
+    }
+
+    /** Effective permissions of a role in this workspace (owners: everything). */
+    @SuppressWarnings("unchecked")
+    public java.util.Set<Perm> permissionsOf(long workspaceId, Role role) {
+        if (role == Role.OWNER) return java.util.EnumSet.allOf(Perm.class);
+        String raw = jdbc.queryForList("SELECT settings FROM workspaces WHERE id = ?", String.class, workspaceId).stream().findFirst().orElse("{}");
+        Object perms = Json.map(raw).get("permissions");
+        if (perms instanceof Map<?, ?> m && m.get(role.name()) instanceof List<?> list) {
+            java.util.EnumSet<Perm> set = java.util.EnumSet.of(Perm.VIEW);
+            for (Object o : list) {
+                try { Perm p = Perm.valueOf(String.valueOf(o)); if (p != Perm.MANAGE) set.add(p); } catch (IllegalArgumentException ignored) { }
+            }
+            return set;
+        }
+        return java.util.EnumSet.copyOf(role.perms());
     }
 
     public void setLogo(Actor actor, long workspaceId, Long assetId) {
@@ -297,7 +422,7 @@ public class WorkspaceService {
     /** E-mail addresses of members who hold a permission (used for approval notices). */
     public List<String> emailsWith(long workspaceId, Perm perm) {
         return jdbc.queryForList("SELECT u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = ?", workspaceId)
-                .stream().filter(r -> Role.parse((String) r.get("role")).can(perm)).map(r -> (String) r.get("email")).toList();
+                .stream().filter(r -> permissionsOf(workspaceId, Role.parse((String) r.get("role"))).contains(perm)).map(r -> (String) r.get("email")).toList();
     }
 
     public String userEmail(Long userId) {

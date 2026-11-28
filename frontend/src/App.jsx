@@ -11,6 +11,9 @@ import Recipients from './pages/Recipients.jsx';
 import Issue from './pages/Issue.jsx';
 import History from './pages/History.jsx';
 import Settings from './pages/Settings.jsx';
+import Library from './pages/Library.jsx';
+import DocumentPage from './pages/Document.jsx';
+import SharePage from './pages/Share.jsx';
 
 function RequireUser({ children }) {
   const { loading, user } = useAuth();
@@ -42,11 +45,15 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/invite/:token" element={<Invite />} />
           <Route path="/v/:code" element={<Verify />} />
+          <Route path="/s/:token" element={<SharePage />} />
           <Route path="/onboarding" element={<RequireUser><Onboarding /></RequireUser>} />
           <Route path="/w/:ws/templates/:id" element={<RequireUser><Shell bare><Designer /></Shell></RequireUser>} />
           <Route path="/w/:ws" element={<RequireUser><Shell /></RequireUser>}>
             <Route index element={<Navigate to="templates" replace />} />
             <Route path="templates" element={<TemplateList />} />
+            <Route path="brochures" element={<TemplateList docType="BROCHURE" />} />
+            <Route path="library" element={<Library />} />
+            <Route path="documents/:docId" element={<DocumentPage />} />
             <Route path="recipients" element={<Recipients />} />
             <Route path="issue" element={<Issue />} />
             <Route path="history" element={<History />} />

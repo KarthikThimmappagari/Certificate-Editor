@@ -48,7 +48,7 @@ public class WorkspaceController {
         Map<String, Object> out = new LinkedHashMap<>(workspaces.settings(ws));
         out.put("id", ws);
         out.put("role", role.name());
-        out.put("permissions", role.perms());
+        out.put("permissions", workspaces.permissionsOf(ws, role));
         return out;
     }
 
@@ -78,7 +78,7 @@ public class WorkspaceController {
         Role role = access.require(actor, ws, Perm.VIEW);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("members", Rows.out(workspaces.members(ws)));
-        if (role.can(Perm.MANAGE)) out.put("invitations", Rows.out(workspaces.pendingInvitations(ws)));
+        if (access.can(actor, ws, Perm.MANAGE)) out.put("invitations", Rows.out(workspaces.pendingInvitations(ws)));
         return out;
     }
 

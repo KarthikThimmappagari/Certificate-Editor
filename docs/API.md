@@ -197,6 +197,52 @@ curl "$CE/api/public/verify/K7Q2M9XW4RT8HB3D"
 What is shown is controlled in Settings → Public verification and by each field's "Show when
 verified" flag. When verification is off, this returns `404`.
 
+## Library, PDF tools and sharing
+
+```sh
+# Library: templates, brochures and PDFs; approved versions only unless approved=false
+curl -H "Authorization: Bearer $KEY" "$CE/api/w/$WS/library?q=handbook&type=document&category=policy"
+# Upload a PDF (or a new version of one: -F newVersionOf=12), approve it
+curl -H "Authorization: Bearer $KEY" -F file=@handbook.pdf -F category=policy -F tags="safety, hr" "$CE/api/w/$WS/documents"
+curl -X POST -H "Authorization: Bearer $KEY" "$CE/api/w/$WS/documents/12/approve"
+# PDF tools: keep/reorder/rotate pages, watermark, overlays; save:true stores a new document (source kept)
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" "$CE/api/w/$WS/documents/12/transform" -d '{
+  "pages": [{"page": 3}, {"page": 1, "rotate": 90}],
+  "watermark": {"text": "INTERNAL", "opacity": 0.15},
+  "overlays": [{"type": "text", "pages": "all", "text": "Controlled copy", "xMm": 10, "yMm": 8, "size": 9},
+               {"type": "image", "pages": "first", "assetId": 4, "xMm": 170, "yMm": 5, "widthMm": 20}],
+  "save": true, "title": "Handbook extract"}'          # "asNewVersion": true adds a version instead
+curl -X POST ... "$CE/api/w/$WS/documents/12/split" -d '{"ranges": ["1-3", "4-9"]}'
+curl -X POST ... "$CE/api/w/$WS/documents/merge" -d '{"documentIds": [12, 15], "title": "Induction pack", "save": true}'
+curl -H "Authorization: Bearer $KEY" -o p1.png "$CE/api/w/$WS/documents/12/pages/1.png?scale=1"
+
+# Share a certificate or document by link (the URL is returned once), or e-mail a document
+curl -X POST ... "$CE/api/w/$WS/shares" -d '{"targetType": "CERTIFICATE", "targetId": 42, "expiresInDays": 30, "label": "HR file"}'
+curl -X POST ... "$CE/api/w/$WS/shares/7/revoke"
+curl -X POST ... "$CE/api/w/$WS/documents/12/send" -d '{"email": "client@example.com", "name": "Priya", "note": "As discussed", "expiresInDays": 14}'
+curl -X POST ... "$CE/api/w/$WS/deliveries/31/retry"     # only FAILED, never re-sends what was submitted
+
+# Brochures: templates with docType BROCHURE; export the published version into the library
+curl -X POST ... "$CE/api/w/$WS/templates" -d '{"starter": "brochure-flyer", "name": "Spring flyer"}'
+curl -X POST ... "$CE/api/w/$WS/templates/9/export" -d '{}'
+curl -X POST ... "$CE/api/w/$WS/links" -d '{"ownerType": "TEMPLATE", "ownerId": 9, "label": "Course page", "url": "https://..."}'
+```
+
+Recipients open `https://<domain>/s/<token>` (no sign-in). The public API behind it is
+`GET /api/public/share/{token}` (title, issuer, status; never the e-mail) and
+`GET /api/public/share/{token}/file`. Expired or withdrawn links, revoked certificates and archived
+documents answer `410` with a reason (`expired`, `revoked`, `certificate_revoked`, `unavailable`).
+QR verification (`/api/public/verify/{code}`) is separate and never returns the file.
+
+Mail provider reports (enabled by `MAIL_WEBHOOK_SECRET`): `POST /api/public/mail-events` with header
+`X-Webhook-Secret` and `{"ref": "<X-CE-Delivery header>", "event": "delivered|bounced|dropped|deferred|complained|opened"}`.
+
+## Permissions
+
+Owners set per role in Settings → Permissions: `EDIT`, `PUBLISH`, `ISSUE`, `SHARE`, `REVOKE`, `APPROVE`
+(`VIEW` always; `MANAGE` stays with owners). API keys use the same matrix for their role. Defaults:
+editor = edit, publish, share; issuer = issue, share, revoke; viewer = view.
+
 ## Endpoint list
 
 | Method | Path | Role |
@@ -212,6 +258,12 @@ verified" flag. When verification is off, this returns `404`.
 | POST | `/api/w/{ws}/jobs/{id}/approve`, `/jobs/{id}/reject` | owner (not the submitter, for approve) |
 | GET | `/api/w/{ws}/certificates[/{id}[/pdf\|/deliveries]]`, `/certificates/export.csv`, `/jobs[/{id}[/zip\|/rows]]` | any |
 | GET | `/api/w/{ws}/audit/export.csv` | owner |
+| GET | `/api/w/{ws}/library`, `/documents[/{id}[/file\|/pages/{n}.png\|/deliveries]]`, `/shares`, `/links` | any |
+| POST/PUT | `/api/w/{ws}/documents` (upload), `/documents/{id}` (details), `/documents/{id}/archive`, `/documents/{id}/transform\|split`, `/documents/merge`, `/links`, `/templates/{id}/export` | EDIT |
+| POST | `/api/w/{ws}/documents/{id}/approve`, `/templates/{id}/publish` | PUBLISH |
+| POST | `/api/w/{ws}/shares`, `/documents/{id}/send`, `/deliveries/{id}/retry`, `/certificates/{id}/send`, `/jobs/{id}/send` | SHARE |
+| POST | `/api/w/{ws}/shares/{id}/revoke` | SHARE or REVOKE |
+| GET | `/api/public/share/{token}[/file\|/logo]` | public (token) |
 | GET/POST/DELETE | `/api/w/{ws}/assets[/{id}[/content]]` | editor (upload kind=upload: issuer) |
 | GET | `/api/public/verify/{code}` | public |
 

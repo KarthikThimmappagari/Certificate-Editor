@@ -47,6 +47,7 @@ export default function Issue() {
 
 /** Expiry and e-mail options shared by single and batch issuing. value: { validity, months, date, sendEmail } */
 export function IssueOptions({ value, onChange, batch, hasEmailField }) {
+  const canShare = can(useWorkspace(), 'SHARE');
   const set = (k, v) => onChange({ ...value, [k]: v });
   return (
     <div className="issue-options">
@@ -65,7 +66,7 @@ export function IssueOptions({ value, onChange, batch, hasEmailField }) {
         </div>
       </label>
       <label className="toggle" title={hasEmailField ? '' : 'This template has no e-mail field'}>
-        <input type="checkbox" checked={value.sendEmail} disabled={!hasEmailField} onChange={(e) => set('sendEmail', e.target.checked)} />
+        <input type="checkbox" checked={value.sendEmail} disabled={!hasEmailField || !canShare} onChange={(e) => set('sendEmail', e.target.checked)} />
         <Mail size={14} /> E-mail {batch ? 'each certificate to its recipient as it is issued' : 'the certificate to the recipient'}
       </label>
       <p className="muted small">Expired certificates show as expired on the verification page. Templates can print the date with <code>{'{{certificate.expiryDate}}'}</code>.</p>
@@ -476,13 +477,20 @@ export function DeliverySummary({ job, onChange }) {
       <div className="row-actions">
         <Mail size={14} />
         {any ? <span className="small">
-          {d.sent > 0 && <>{d.sent} sent · </>}{d.logged > 0 && <>{d.logged} logged (SMTP not configured) · </>}
+          {d.sent > 0 && <>{d.sent} submitted to the mail server · </>}{d.delivered > 0 && <span className="text-ok">{d.delivered} confirmed delivered · </span>}
+          {d.bounced > 0 && <span className="text-error">{d.bounced} bounced · </span>}{d.logged > 0 && <>{d.logged} logged (SMTP not configured) · </>}
           {d.queued > 0 && <>{d.queued} sending · </>}{d.failed > 0 && <span className="text-error">{d.failed} failed · </span>}
           {d.noEmail} without an e-mail address</span>
           : <span className="small muted">Not e-mailed.</span>}
-        {can(ws, 'ISSUE') && <button type="button" className="btn small" onClick={send}><Mail size={13} /> {any ? 'Send unsent' : 'E-mail certificates'}</button>}
+        {can(ws, 'SHARE') && <button type="button" className="btn small" onClick={send}><Mail size={13} /> {any ? 'Send unsent' : 'E-mail certificates'}</button>}
       </div>
-      {d.failures?.length > 0 && <div className="alert error small">{d.failures.map((f) => <div key={f.certificateNo}>{f.certificateNo} → {f.email}: {f.error}</div>)}</div>}
+      {d.failures?.length > 0 && <div className="alert error small">{d.failures.map((f) => (
+        <div key={f.id}>{f.certificateNo} → {f.email}: {f.error || f.providerStatus?.toLowerCase()}
+          {can(ws, 'SHARE') && !f.providerStatus && <button type="button" className="btn small" style={{ marginLeft: 8 }} onClick={async () => {
+            try { await ws.api.retryDelivery(f.id); onChange({ ...job, delivery: { ...d, failures: d.failures.filter((x) => x.id !== f.id), queued: d.queued + 1, failed: d.failed - 1 } }); }
+            catch (e) { toast.error(errorText(e)); }
+          }}>Retry</button>}</div>))}
+        <div className="muted">Retrying never re-sends a message already submitted, and never issues a second certificate.</div></div>}
     </div>
   );
 }

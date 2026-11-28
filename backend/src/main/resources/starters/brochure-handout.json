@@ -1,0 +1,368 @@
+{
+ "key": "brochure-handout",
+ "order": 22,
+ "docType": "BROCHURE",
+ "name": "Training handout",
+ "category": "handout",
+ "description": "Two-page course handout: objectives, agenda, key points, notes space and links to further material.",
+ "design": {
+  "version": 1,
+  "page": {
+   "size": "A4",
+   "orientation": "PORTRAIT",
+   "margin": [
+    12,
+    14,
+    12,
+    14
+   ]
+  },
+  "theme": {
+   "fontFamily": "Arial, Helvetica, sans-serif",
+   "fontSize": 12,
+   "textColor": "#222222",
+   "primaryColor": "#1f3a93",
+   "lineHeight": 1.4,
+   "border": {
+    "style": "none",
+    "width": 0,
+    "color": "#1f3a93",
+    "padding": 0,
+    "radius": 0,
+    "fullHeight": false
+   },
+   "watermark": {
+    "type": "none",
+    "source": "org",
+    "text": "",
+    "opacity": 0.06,
+    "sizeMm": 110
+   },
+   "customCss": ""
+  },
+  "pages": [
+   {
+    "id": "p46",
+    "name": "Handout",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "b36",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "layout": "logo-left-text-left",
+       "logoSource": "org",
+       "logoHeightMm": 16,
+       "name": "{{org.name}}",
+       "nameSize": 20,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{brand.tagline}}"
+       ],
+       "lineSize": 10,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1,
+       "ruleColor": "#cccccc"
+      }
+     },
+     {
+      "id": "b37",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Course handout: Workplace Safety Basics",
+       "subtitle": "Keep this handout for your records",
+       "size": 24,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0.5
+      }
+     },
+     {
+      "id": "b40",
+      "type": "columns",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "gapMm": 6,
+       "columns": [
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "b38",
+           "type": "paragraph",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "align": "left",
+            "marginBottomMm": 3
+           },
+           "props": {
+            "text": "**Learning objectives**\n1. Recognise common hazards\n2. Apply the right control measures\n3. Know how and when to report",
+            "highlightValues": "none",
+            "lineHeight": 1.5,
+            "italic": false,
+            "justify": false
+           }
+          }
+         ]
+        },
+        {
+         "widthPct": 50,
+         "blocks": [
+          {
+           "id": "b39",
+           "type": "staticTable",
+           "hidden": false,
+           "showIf": "",
+           "style": {
+            "marginBottomMm": 3
+           },
+           "props": {
+            "caption": "Agenda",
+            "headers": [
+             "Time",
+             "Session"
+            ],
+            "rows": [
+             [
+              "09:30",
+              "Welcome and briefing"
+             ],
+             [
+              "10:00",
+              "Hazards and risks"
+             ],
+             [
+              "11:30",
+              "Practical exercise"
+             ],
+             [
+              "13:30",
+              "Reporting and review"
+             ]
+            ],
+            "headerBg": "#eeeeee",
+            "fontSize": 11
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "b41",
+      "type": "divider",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginTopMm": 2,
+       "marginBottomMm": 3
+      },
+      "props": {
+       "thickness": 1,
+       "lineStyle": "solid",
+       "color": "#cccccc"
+      }
+     },
+     {
+      "id": "b42",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "**Key points**\n• Stop and assess before you start a task.\n• Use the protective equipment provided, every time.\n• Report near misses: they prevent the next accident.",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b43",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 2
+      },
+      "props": {
+       "text": "**Further reading**: scan the code for the course resources page.",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b44",
+      "type": "qr",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "sizeMm": 24,
+       "align": "left",
+       "caption": "Course resources",
+       "target": "url",
+       "url": "https://example.com/resources"
+      }
+     },
+     {
+      "id": "b45",
+      "type": "footer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "text": "{{org.name}} · handout page 1"
+      }
+     }
+    ]
+   },
+   {
+    "id": "p52",
+    "name": "Notes",
+    "showIf": "",
+    "blocks": [
+     {
+      "id": "b47",
+      "type": "header",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 4
+      },
+      "props": {
+       "layout": "logo-left-text-left",
+       "logoSource": "org",
+       "logoHeightMm": 16,
+       "name": "{{org.name}}",
+       "nameSize": 20,
+       "nameColor": "",
+       "nameFont": "",
+       "lines": [
+        "{{brand.tagline}}"
+       ],
+       "lineSize": 10,
+       "showPhoto": false,
+       "rule": true,
+       "ruleThickness": 1,
+       "ruleColor": "#cccccc"
+      }
+     },
+     {
+      "id": "b48",
+      "type": "title",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Notes",
+       "subtitle": "",
+       "size": 20,
+       "underline": false,
+       "color": "",
+       "letterSpacing": 0.5
+      }
+     },
+     {
+      "id": "b49",
+      "type": "staticTable",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "marginBottomMm": 3
+      },
+      "props": {
+       "caption": "",
+       "headers": [
+        "Notes"
+       ],
+       "rows": [
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ],
+        [
+         " "
+        ]
+       ],
+       "headerBg": "#eeeeee",
+       "fontSize": 11
+      }
+     },
+     {
+      "id": "b50",
+      "type": "paragraph",
+      "hidden": false,
+      "showIf": "",
+      "style": {
+       "align": "left",
+       "marginBottomMm": 3
+      },
+      "props": {
+       "text": "Questions after the course? {{org.email}} · {{org.phone}}",
+       "highlightValues": "none",
+       "lineHeight": 1.5,
+       "italic": false,
+       "justify": false
+      }
+     },
+     {
+      "id": "b51",
+      "type": "footer",
+      "hidden": false,
+      "showIf": "",
+      "style": {},
+      "props": {
+       "text": "{{org.name}} · handout page 2"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "fields": [],
+ "testData": {}
+}

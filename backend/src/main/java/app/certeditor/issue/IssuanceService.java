@@ -75,6 +75,7 @@ public class IssuanceService {
     }
 
     public Issued issueOne(Actor actor, long ws, long templateId, Map<String, Object> input, Long recipientId, String idempotencyKey, LocalDate expiresOn) {
+        templates.requireCertificate(ws, templateId);
         TemplateService.Version v = templates.published(ws, templateId);
         if (recipientId != null) requireRecipient(ws, recipientId);
         String key = cleanKey(idempotencyKey);
@@ -177,6 +178,7 @@ public class IssuanceService {
      * row; nothing is issued.
      */
     public Map<String, Object> validateBatch(long ws, long templateId, List<Map<String, Object>> rows) {
+        templates.requireCertificate(ws, templateId);
         TemplateService.Version v = templates.published(ws, templateId);
         return validateRows(ws, v, rows);
     }
@@ -246,6 +248,7 @@ public class IssuanceService {
     @SuppressWarnings("unchecked")
     public Map<String, Object> createJob(Actor actor, long ws, long templateId, List<JobRow> rows, String idempotencyKey, int maxRows,
                                          Integer validityMonths, boolean sendEmail) {
+        templates.requireCertificate(ws, templateId);
         resolveExpiry(null, validityMonths);   // range check only; the date is set when each row is issued
         boolean needsApproval = Boolean.TRUE.equals(((Map<String, Object>) workspaces.settings(ws).get("approval")).get("requireForBatches"));
         String key = cleanKey(idempotencyKey);

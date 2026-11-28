@@ -24,7 +24,8 @@ export default function Designer() {
   const { id } = useParams();
   const ws = useWorkspace();
   const navigate = useNavigate();
-  const editable = can(ws, 'DESIGN');
+  const editable = can(ws, 'EDIT');
+  const canPublish = can(ws, 'PUBLISH');
   const insertTarget = useRef(null);
 
   const [meta, setMeta] = useState(null); // server state: revision, published version, problems
@@ -50,6 +51,7 @@ export default function Designer() {
   const apply = useCallback((t) => {
     setMeta({ revision: t.revision, publishedVersion: t.publishedVersion, publishedAt: t.publishedAt,
       hasUnpublishedChanges: t.hasUnpublishedChanges, problems: t.problems || [], draftUpdatedAt: t.draftUpdatedAt, category: t.category,
+      docType: t.docType, categories: t.categories,
       description: t.description });
   }, []);
 
@@ -168,7 +170,7 @@ export default function Designer() {
 
   const back = async () => {
     if (dirty && !await confirmDialog({ title: 'Unsaved changes', message: 'Leave without saving the draft?', confirmText: 'Discard changes', danger: true })) return;
-    navigate(`/w/${ws.id}/templates`);
+    navigate(`/w/${ws.id}/${meta?.docType === 'BROCHURE' ? 'brochures' : 'templates'}`);
   };
 
   // ------------------------------------------------------------------ mode
@@ -211,7 +213,7 @@ export default function Designer() {
           <button type="button" className="btn small" onClick={() => setShowVersions(true)}><HistoryIcon size={14} /> Versions</button>
           {editable && <>
             <button type="button" className="btn small" disabled={saving || !dirty} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save draft'}</button>
-            <button type="button" className="btn small primary" onClick={() => setShowPublish(true)}><Rocket size={14} /> Publish</button>
+            {canPublish && <button type="button" className="btn small primary" onClick={() => setShowPublish(true)}><Rocket size={14} /> Publish</button>}
           </>}
         </div>
         {meta.problems?.length > 0 && !dirty && (

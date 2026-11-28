@@ -1,8 +1,15 @@
 import { useContext } from 'react';
 import toast from 'react-hot-toast';
 import { InsertTarget } from './fields.jsx';
+import { useWorkspace } from '../workspace.jsx';
 
-const GROUPS = (fields) => [
+const GROUPS = (fields, kit) => [
+  { title: 'Brand kit (Settings → Brand kit)', items: [
+    { label: 'Tagline', text: '{{brand.tagline}}' },
+    ...(kit?.copy || []).map((c) => ({ label: c.title || c.key, text: `{{brand.copy.${c.key}}}` })),
+    ...(kit?.signatories || []).flatMap((s) => [{ label: `${s.name} (name)`, text: `{{brand.signatories.${s.key}.name}}` },
+      { label: `${s.name} (title)`, text: `{{brand.signatories.${s.key}.title}}` }]),
+  ] },
   { title: 'Your fields', items: fields.map((f) => ({ label: f.label || f.key, text: f.type === 'date' ? `{{formatDate ${f.key} "d MMMM yyyy"}}` : `{{${f.key}}}` })) },
   { title: 'Certificate', items: [
     { label: 'Certificate number', text: '{{certificate.number}}' },
@@ -23,6 +30,7 @@ const GROUPS = (fields) => [
 /** Click a chip to insert its placeholder at the cursor of the focused text box (or copy it). */
 export default function Palette({ fields }) {
   const target = useContext(InsertTarget);
+  const kit = useWorkspace()?.brandKit;
   const insert = (text) => {
     if (target.current) target.current.insert(text);
     else navigator.clipboard?.writeText(text).then(() => toast.success('Copied. Click into a text box first to insert directly.'));
@@ -30,7 +38,7 @@ export default function Palette({ fields }) {
   return (
     <div className="palette pad">
       <p className="muted small">Click into a text box in the block settings, then click a chip to insert it there.</p>
-      {GROUPS(fields || []).map((g) => (
+      {GROUPS(fields || [], kit).map((g) => (
         <div className="palette-group" key={g.title}>
           <h4>{g.title}</h4>
           <div className="palette-items">

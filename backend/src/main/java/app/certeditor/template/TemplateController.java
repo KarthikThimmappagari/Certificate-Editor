@@ -33,26 +33,26 @@ public class TemplateController {
         this.access = access;
     }
 
-    public record CreateRequest(String name, String starter, Long duplicateOf) { }
+    public record CreateRequest(String name, String starter, Long duplicateOf, String docType) { }
     public record PublishRequest(String note) { }
     public record ValuesRequest(Map<String, Object> values, String format) { }
 
     @GetMapping("/starters")
-    public List<Map<String, Object>> starters(Actor actor, @PathVariable long ws) {
+    public List<Map<String, Object>> starters(Actor actor, @PathVariable long ws, @RequestParam(required = false) String docType) {
         access.require(actor, ws, Perm.VIEW);
-        return templates.starterList();
+        return templates.starterList(docType);
     }
 
     @GetMapping
-    public List<Map<String, Object>> list(Actor actor, @PathVariable long ws) {
+    public List<Map<String, Object>> list(Actor actor, @PathVariable long ws, @RequestParam(required = false) String docType) {
         access.require(actor, ws, Perm.VIEW);
-        return templates.list(ws);
+        return templates.list(ws, docType == null ? "CERTIFICATE" : docType);
     }
 
     @PostMapping
     public Map<String, Object> create(Actor actor, @PathVariable long ws, @RequestBody CreateRequest r) {
-        access.require(actor, ws, Perm.DESIGN);
-        return templates.create(actor, ws, r.name(), r.starter(), r.duplicateOf());
+        access.require(actor, ws, Perm.EDIT);
+        return templates.create(actor, ws, r.name(), r.starter(), r.duplicateOf(), r.docType());
     }
 
     @GetMapping("/{id}")
@@ -65,13 +65,13 @@ public class TemplateController {
 
     @PutMapping("/{id}")
     public Map<String, Object> save(Actor actor, @PathVariable long ws, @PathVariable long id, @RequestBody TemplateService.DraftInput in) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.EDIT);
         return templates.saveDraft(actor, ws, id, in);
     }
 
     @PostMapping("/{id}/publish")
     public Map<String, Object> publish(Actor actor, @PathVariable long ws, @PathVariable long id, @RequestBody(required = false) PublishRequest r) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.PUBLISH);
         return templates.publish(actor, ws, id, r == null ? null : r.note());
     }
 
@@ -83,13 +83,13 @@ public class TemplateController {
 
     @PostMapping("/{id}/versions/{no}/restore")
     public Map<String, Object> restore(Actor actor, @PathVariable long ws, @PathVariable long id, @PathVariable int no) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.PUBLISH);
         return templates.restore(actor, ws, id, no);
     }
 
     @DeleteMapping("/{id}")
     public Map<String, Object> archive(Actor actor, @PathVariable long ws, @PathVariable long id) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.EDIT);
         templates.archive(actor, ws, id);
         return Map.of("ok", true);
     }
@@ -98,7 +98,7 @@ public class TemplateController {
     @PostMapping("/{id}/preview")
     public ResponseEntity<byte[]> preview(Actor actor, @PathVariable long ws, @PathVariable long id,
                                           @RequestParam(defaultValue = "html") String format, @RequestBody TemplateService.PreviewInput in) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.EDIT);
         return out(templates.previewDraft(ws, id, in), format);
     }
 
@@ -121,7 +121,7 @@ public class TemplateController {
     /** The HTML/CSS a design compiles to: the starting point when switching a template to HTML mode. */
     @PostMapping("/{id}/compile")
     public Map<String, Object> compile(Actor actor, @PathVariable long ws, @PathVariable long id, @RequestBody TemplateService.PreviewInput in) {
-        access.require(actor, ws, Perm.DESIGN);
+        access.require(actor, ws, Perm.EDIT);
         templates.get(ws, id);
         RenderService.Compiled c = render.compile("DESIGNER", in.design(), null, null, null);
         return Map.of("html", c.html(), "css", c.css(), "page", Map.of("size", c.page().size(), "orientation", c.page().orientation(),

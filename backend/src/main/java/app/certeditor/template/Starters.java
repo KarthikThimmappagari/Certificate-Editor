@@ -21,7 +21,10 @@ public class Starters {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Starter(String key, String name, String category, String description, int order, JsonNode design,
-                          List<FieldDef> fields, Map<String, Object> testData) { }
+                          List<FieldDef> fields, Map<String, Object> testData, String docType) {
+        /** CERTIFICATE (issued to people) or BROCHURE (exported and shared). */
+        public String type() { return "BROCHURE".equals(docType) ? "BROCHURE" : "CERTIFICATE"; }
+    }
 
     private final Map<String, Starter> byKey = new LinkedHashMap<>();
 
@@ -43,6 +46,6 @@ public class Starters {
 
     public List<Map<String, Object>> summaries() {
         return byKey.values().stream().map(s -> Map.<String, Object>of("key", s.key(), "name", s.name(), "category", s.category(),
-                "description", s.description(), "fieldCount", s.fields().size())).toList();
+                "description", s.description(), "fieldCount", s.fields().size(), "docType", s.type())).toList();
     }
 }

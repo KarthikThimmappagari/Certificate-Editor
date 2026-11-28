@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
-import { Award, FileStack, History as HistoryIcon, LayoutTemplate, LogOut, Settings as SettingsIcon, Users, ChevronDown, Plus } from 'lucide-react';
+import { Award, BookOpen, FileStack, Newspaper, History as HistoryIcon, LayoutTemplate, LogOut, Settings as SettingsIcon, Users, ChevronDown, Plus } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { wsApi } from '../api.js';
 import { Spinner, errorText } from '../components/ui.jsx';
 import { WorkspaceContext, can } from '../workspace.jsx';
 
 const NAV = [
-  { to: 'templates', label: 'Templates', icon: LayoutTemplate },
+  { to: 'templates', label: 'Certificate templates', icon: LayoutTemplate },
+  { to: 'brochures', label: 'Brochures', icon: Newspaper },
+  { to: 'library', label: 'Library', icon: BookOpen },
   { to: 'recipients', label: 'Recipients', icon: Users },
   { to: 'issue', label: 'Issue certificates', icon: Award, perm: 'ISSUE' },
   { to: 'history', label: 'Issuance history', icon: HistoryIcon },
