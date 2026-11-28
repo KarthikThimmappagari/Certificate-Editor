@@ -33,7 +33,11 @@ public class VerifyController {
     private final AssetService assets;
     private final RateLimiter limiter;
 
-    public VerifyController(JdbcTemplate jdbc, WorkspaceService workspaces, AssetService assets, RateLimiter limiter) {
+    private final String timezone;
+
+    public VerifyController(JdbcTemplate jdbc, WorkspaceService workspaces, AssetService assets, RateLimiter limiter,
+                            @org.springframework.beans.factory.annotation.Value("${app.timezone}") String timezone) {
+        this.timezone = timezone;
         this.jdbc = jdbc;
         this.workspaces = workspaces;
         this.assets = assets;
@@ -61,8 +65,15 @@ public class VerifyController {
         Map<String, Object> settings = workspaces.settings(ws);
         Map<String, Object> v = (Map<String, Object>) settings.get("verification");
         Map<String, Object> b = (Map<String, Object>) settings.get("branding");
+        jdbc.update("UPDATE certificates SET verify_count = verify_count + 1, last_verified_at = ? WHERE id = ?", Times.now(), r.get("id"));
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("status", r.get("status"));
+        String status = (String) r.get("status");
+        if (r.get("expires_on") != null) {
+            String exp = r.get("expires_on").toString();
+            out.put("expiresOn", exp);
+            if ("ISSUED".equals(status) && exp.compareTo(java.time.LocalDate.now(java.time.ZoneId.of(timezone)).toString()) < 0) status = "EXPIRED";
+        }
+        out.put("status", status);
         out.put("certificateNo", r.get("certificate_no"));
         Map<String, Object> org = new LinkedHashMap<>();
         org.put("name", b.get("orgName"));

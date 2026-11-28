@@ -188,3 +188,9 @@ html, body { margin: 0; background: #f5f6fb; font-family: Inter, system-ui, -app
   .rd .designer-body { grid-template-columns: 1fr !important; overflow: auto; }
   .rd .designer { height: auto; }
 }
+
+/* Issue options (expiry, e-mail) and batch delivery summary */
+.rd .issue-options { display: grid; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border, #e5e7eb); }
+.rd .issue-options .row-actions select { width: auto; }
+.rd .delivery-summary { display: grid; gap: 8px; }
+.rd .verify-card.expired { border-top-color: #d99a00; }

@@ -11,6 +11,10 @@ java { sourceCompatibility = '17' }
 
 repositories { mavenCentral() }
 
+// google-cloud-storage pulls OpenTelemetry semconv under both its old and new coordinates; they
+// are the same classes in the same jar name, which breaks bootJar. Keep the current one.
+configurations.configureEach { exclude group: 'io.opentelemetry', module: 'opentelemetry-semconv' }
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
@@ -20,6 +24,8 @@ dependencies {
     implementation 'org.springframework.security:spring-security-crypto'
     implementation 'org.flywaydb:flyway-core'
     runtimeOnly 'org.postgresql:postgresql'
+    // Cloud SQL connector: lets Cloud Run reach Cloud SQL over IAM-authorised TLS, no VPC needed
+    runtimeOnly 'com.google.cloud.sql:postgres-socket-factory:1.21.0'
     runtimeOnly 'com.h2database:h2'
 
     // Rendering engine carried over from the ERP Report Designer
@@ -37,6 +43,11 @@ dependencies {
         exclude group: 'software.amazon.awssdk', module: 'apache-client'
     }
     implementation 'software.amazon.awssdk:url-connection-client'
+
+    // Google Cloud Storage driver (STORAGE_DRIVER=gcs) for Cloud Run deployments
+    implementation platform('com.google.cloud:libraries-bom:26.50.0')
+    implementation 'com.google.cloud:google-cloud-storage'
+    testImplementation 'com.google.cloud:google-cloud-nio'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }

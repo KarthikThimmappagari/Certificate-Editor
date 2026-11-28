@@ -401,6 +401,151 @@ class AcceptanceFlowTest {
         call(delete("/api/w/" + ws + "/members/" + ownerId), owner, null, 409);
     }
 
+    // ------------------------------------------------------------------ first-release features
+
+    JsonNode waitJob(long id, String... until) throws Exception {
+        JsonNode j = null;
+        for (int i = 0; i < 120; i++) {
+            j = js(call(get("/api/w/" + ws + "/jobs/" + id), owner, null, 200));
+            for (String u : until) if (j.get("status").asText().equals(u)) return j;
+            Thread.sleep(250);
+        }
+        return j;
+    }
+
+    JsonNode waitDelivery(long cert, String email, String status) throws Exception {
+        JsonNode d = null;
+        for (int i = 0; i < 80; i++) {
+            d = js(call(get("/api/w/" + ws + "/certificates/" + cert + "/deliveries"), issuer, null, 200));
+            for (JsonNode x : d) if (x.get("email").asText().equals(email) && x.get("status").asText().equals(status)) return x;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("No " + status + " delivery to " + email + ": " + d);
+    }
+
+    Map<String, Object> row(String name, String email, String team) {
+        Map<String, Object> m = new java.util.HashMap<>(Map.of("recipientName", name, "eventName", "Safety Induction", "eventDate", "2026-09-01", "teamName", team));
+        if (email != null) m.put("recipientEmail", email);
+        return m;
+    }
+
+    @Test @Order(10)
+    void emailDeliveryExpiryAndVerificationScans() throws Exception {
+        // Issue with a 12-month validity and e-mail it straight away.
+        JsonNode c = js(call(post("/api/w/" + ws + "/certificates").header("Idempotency-Key", UUID.randomUUID().toString()), issuer,
+                Map.of("templateId", templateId, "values", row("Maya Rao", "maya@example.com", "Sparks"), "validityMonths", 12, "sendEmail", true), 201));
+        long id = c.get("id").asLong();
+        assertThat(c.get("expiresOn").asText()).isEqualTo(java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusMonths(12).toString());
+        assertThat(c.get("status").asText()).isEqualTo("ISSUED");
+        JsonNode d = waitDelivery(id, "maya@example.com", "LOGGED");   // no SMTP in tests: the message is logged, and recorded as such
+        assertThat(d.get("email").asText()).isEqualTo("maya@example.com");
+        Mailer.Sent sent = mailer.recent().stream().filter(m -> m.to().equals("maya@example.com")).findFirst().orElseThrow();
+        assertThat(sent.subject()).isEqualTo("Your certificate from Riverside Academy");
+        assertThat(sent.body()).contains("Dear Maya Rao").contains(c.get("certificateNo").asText()).contains("https://certs.example.test/v/");
+
+        // Resend to another address; bad input and revoked certificates are refused.
+        call(post("/api/w/" + ws + "/certificates/" + id + "/send"), issuer, Map.of("email", "not-an-email"), 422);
+        call(post("/api/w/" + ws + "/certificates/" + id + "/send"), editor, Map.of(), 403);
+        call(post("/api/w/" + ws + "/certificates/" + id + "/send"), issuer, Map.of("email", "hr@example.com"), 200);
+        waitDelivery(id, "hr@example.com", "LOGGED");
+        call(post("/api/w/" + ws + "/certificates/" + certId + "/send"), issuer, Map.of(), 409);   // revoked earlier
+
+        // Explicit expiry dates must be in the future.
+        call(post("/api/w/" + ws + "/certificates"), issuer, Map.of("templateId", templateId, "values", row("Late", null, "X"), "expiresOn", "2001-01-01"), 422);
+        call(post("/api/w/" + ws + "/certificates"), issuer, Map.of("templateId", templateId, "values", row("Late", null, "X"), "validityMonths", 500), 422);
+
+        // Renewals due within 400 days include it; once past its date it shows as expired everywhere.
+        assertThat(js(call(get("/api/w/" + ws + "/certificates?expiringWithinDays=400"), issuer, null, 200)).get("total").asInt()).isEqualTo(1);
+        String code = c.get("verifyUrl").asText().replaceAll(".*/v/", "");
+        JsonNode v = js(call(get("/api/public/verify/" + code), null, null, 200));
+        assertThat(v.get("status").asText()).isEqualTo("ISSUED");
+        assertThat(v.get("expiresOn").asText()).isEqualTo(c.get("expiresOn").asText());
+        jdbc.update("UPDATE certificates SET expires_on = ? WHERE id = ?", java.sql.Date.valueOf(java.time.LocalDate.now().minusDays(1)), id);
+        assertThat(js(call(get("/api/public/verify/" + code), null, null, 200)).get("status").asText()).isEqualTo("EXPIRED");
+        JsonNode after = js(call(get("/api/w/" + ws + "/certificates/" + id), issuer, null, 200));
+        assertThat(after.get("status").asText()).isEqualTo("EXPIRED");
+        assertThat(after.get("verifyCount").asInt()).isEqualTo(2);
+        assertThat(js(call(get("/api/w/" + ws + "/certificates?status=EXPIRED"), issuer, null, 200)).get("total").asInt()).isEqualTo(1);
+        // Issuing the same person again is a renewal, not a duplicate.
+        JsonNode recheck = js(call(post("/api/w/" + ws + "/batches/validate"), issuer, Map.of("templateId", templateId,
+                "rows", List.of(row("Maya Rao", "maya@example.com", "Sparks"))), 200));
+        assertThat(recheck.at("/rows/0/alreadyIssuedAs").isMissingNode()).isTrue();
+    }
+
+    @Test @Order(11)
+    void batchApprovalAndBatchEmail() throws Exception {
+        call(put("/api/w/" + ws + "/settings"), issuer, Map.of("approval", Map.of("requireForBatches", true)), 403);
+        call(put("/api/w/" + ws + "/settings"), owner, Map.of("approval", Map.of("requireForBatches", true)), 200);
+        List<Map<String, Object>> rows = List.of(Map.of("values", row("Ravi Nair", "ravi@example.com", "Gears")),
+                Map.of("values", row("Lena Park", "lena@example.com", "Gears")), Map.of("values", row("No Mail", null, "Gears")));
+
+        JsonNode job = js(call(post("/api/w/" + ws + "/jobs").header("Idempotency-Key", "approve-1"), issuer,
+                Map.of("templateId", templateId, "rows", rows, "validityMonths", 6, "sendEmail", true), 202));
+        long id = job.get("id").asLong();
+        assertThat(job.get("status").asText()).isEqualTo("PENDING_APPROVAL");
+        assertThat(mailer.recent().stream().anyMatch(m -> m.to().equals("owner@example.com") && m.subject().contains("#" + id))).isTrue();
+        Thread.sleep(2500);   // the worker must not touch it
+        assertThat(waitJob(id, "PENDING_APPROVAL").get("succeeded").asInt()).isZero();
+        assertThat(js(call(get("/api/w/" + ws + "/jobs/" + id + "/rows"), owner, null, 200)).get("rows")).hasSize(3);
+
+        call(post("/api/w/" + ws + "/jobs/" + id + "/approve"), issuer, Map.of(), 403);
+        call(post("/api/w/" + ws + "/jobs/" + id + "/approve"), editor, Map.of(), 403);
+        call(post("/api/w/" + ws + "/jobs/" + id + "/approve"), owner, Map.of("note", "Checked against the register"), 200);
+        call(post("/api/w/" + ws + "/jobs/" + id + "/approve"), owner, Map.of(), 409);
+        JsonNode done = waitJob(id, "COMPLETED", "COMPLETED_WITH_ERRORS");
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(done.get("decidedByName").asText()).isEqualTo("Olivia Owner");
+        assertThat(mailer.recent().stream().anyMatch(m -> m.to().equals("issuer@example.com") && m.subject().contains("approved"))).isTrue();
+        JsonNode summary = null;
+        for (int i = 0; i < 80; i++) {
+            summary = waitJob(id, "COMPLETED").get("delivery");
+            if (summary.get("logged").asInt() == 2) break;
+            Thread.sleep(250);
+        }
+        assertThat(summary.get("logged").asInt()).isEqualTo(2);
+        assertThat(summary.get("noEmail").asInt()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM certificates WHERE job_id = ? AND expires_on IS NOT NULL", Integer.class, id)).isEqualTo(3);
+        // Everything with an address was sent, so "send the batch" has nothing left to do.
+        call(post("/api/w/" + ws + "/jobs/" + id + "/send"), issuer, null, 409);
+
+        // Rejection needs a reason and issues nothing.
+        long rejected = js(call(post("/api/w/" + ws + "/jobs").header("Idempotency-Key", "approve-2"), issuer,
+                Map.of("templateId", templateId, "rows", List.of(Map.of("values", row("Wrong Person", null, "Z")))), 202)).get("id").asLong();
+        call(post("/api/w/" + ws + "/jobs/" + rejected + "/reject"), owner, Map.of("note", ""), 422);
+        assertThat(js(call(post("/api/w/" + ws + "/jobs/" + rejected + "/reject"), owner, Map.of("note", "Wrong event"), 200))
+                .get("status").asText()).isEqualTo("REJECTED");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM certificates WHERE job_id = ?", Integer.class, rejected)).isZero();
+
+        // The submitter cannot approve their own batch.
+        long own = js(call(post("/api/w/" + ws + "/jobs").header("Idempotency-Key", "approve-3"), owner,
+                Map.of("templateId", templateId, "rows", List.of(Map.of("values", row("Own Batch", null, "Z")))), 202)).get("id").asLong();
+        call(post("/api/w/" + ws + "/jobs/" + own + "/approve"), owner, Map.of(), 403);
+        call(post("/api/w/" + ws + "/jobs/" + own + "/reject"), owner, Map.of("note", "Withdrawn"), 200);
+
+        call(put("/api/w/" + ws + "/settings"), owner, Map.of("approval", Map.of("requireForBatches", false)), 200);
+    }
+
+    @Test @Order(12)
+    void exportsAndEmailSettings() throws Exception {
+        js(call(post("/api/w/" + ws + "/certificates"), issuer, Map.of("templateId", templateId, "values", row("Eve", null, "=HYPERLINK(\"x\")")), 201));
+        MvcResult r = call(get("/api/w/" + ws + "/certificates/export.csv?templateId=" + templateId), issuer, null, 200);
+        String csv = r.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        // Field columns first, named by field key, so the file can be uploaded again as a batch.
+        assertThat(csv.lines().findFirst().orElseThrow()).startsWith("\uFEFFrecipientName,recipientEmail,eventName").contains("Certificate number,Status");
+        assertThat(csv).contains("Maya Rao").contains("EXPIRED").contains("\"'=HYPERLINK(\"\"x\"\")\"");
+        String expired = call(get("/api/w/" + ws + "/certificates/export.csv?status=EXPIRED"), issuer, null, 200).getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(expired.lines().count()).isEqualTo(2);
+
+        call(get("/api/w/" + ws + "/audit/export.csv"), issuer, null, 403);
+        String audit = call(get("/api/w/" + ws + "/audit/export.csv"), owner, null, 200).getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(audit).contains("job.approve").contains("job.reject").contains("certificate.send");
+
+        call(put("/api/w/" + ws + "/settings"), owner, Map.of("delivery", Map.of("subject", "")), 422);
+        JsonNode s = js(call(put("/api/w/" + ws + "/settings"), owner, Map.of("delivery", Map.of("subject", "Certificate {{certificateNo}}",
+                "message", "Hello {{name}}", "attachPdf", false)), 200));
+        assertThat(s.at("/delivery/attachPdf").asBoolean()).isFalse();
+    }
+
     static byte[] tinyPng() {
         return java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
     }

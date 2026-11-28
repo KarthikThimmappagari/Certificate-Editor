@@ -34,12 +34,14 @@ public class JobWorker {
     private final IssuanceService issuance;
     private final TemplateService templates;
     private final Audit audit;
+    private final DeliveryService deliveries;
     private final ExecutorService pool;
     private final AtomicInteger running = new AtomicInteger();
     private final int threads;
 
-    public JobWorker(JdbcTemplate jdbc, IssuanceService issuance, TemplateService templates, Audit audit,
+    public JobWorker(JdbcTemplate jdbc, IssuanceService issuance, TemplateService templates, Audit audit, DeliveryService deliveries,
                      @Value("${app.issue.worker-threads}") int threads) {
+        this.deliveries = deliveries;
         this.jdbc = jdbc;
         this.issuance = issuance;
         this.templates = templates;
@@ -77,7 +79,10 @@ public class JobWorker {
     }
 
     void run(long jobId) {
-        Map<String, Object> job = jdbc.queryForMap("SELECT workspace_id, template_version_id, created_by FROM issuance_jobs WHERE id = ?", jobId);
+        Map<String, Object> job = jdbc.queryForMap("SELECT workspace_id, template_version_id, created_by, validity_months, send_email "
+                + "FROM issuance_jobs WHERE id = ?", jobId);
+        java.time.LocalDate expiresOn = issuance.resolveExpiry(null, job.get("validity_months") == null ? null : ((Number) job.get("validity_months")).intValue());
+        boolean sendEmail = Boolean.TRUE.equals(job.get("send_email"));
         long ws = ((Number) job.get("workspace_id")).longValue();
         TemplateService.Version v = templates.version(ws, ((Number) job.get("template_version_id")).longValue());
         Long createdBy = job.get("created_by") == null ? null : ((Number) job.get("created_by")).longValue();
@@ -92,8 +97,10 @@ public class JobWorker {
                 Map<String, Object> values = Json.map((String) item.get("field_values"));
                 Long recipientId = item.get("recipient_id") == null ? null : ((Number) item.get("recipient_id")).longValue();
                 Map<String, Object> done = issuance.byKeyPublic(ws, key);
-                long certId = done != null ? ((Number) done.get("id")).longValue()
-                        : ((Number) issuance.issueValidated(actor, ws, v, values, recipientId, key, jobId).certificate().get("id")).longValue();
+                Map<String, Object> cert = done != null ? issuance.view(done)
+                        : issuance.issueValidated(actor, ws, v, values, recipientId, key, jobId, expiresOn).certificate();
+                long certId = ((Number) cert.get("id")).longValue();
+                if (sendEmail) deliveries.queueFromJob(ws, certId, jobId, (String) cert.get("recipientEmail"), createdBy);
                 jdbc.update("UPDATE job_items SET status = 'DONE', certificate_id = ?, error = NULL WHERE id = ?", certId, itemId);
             } catch (ApiException e) {
                 fail(itemId, e.getMessage());

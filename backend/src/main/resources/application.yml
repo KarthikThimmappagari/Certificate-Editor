@@ -60,7 +60,7 @@ app:
   allow-signup: ${ALLOW_SIGNUP:true}
   mail-from: ${MAIL_FROM:Certificate Editor <no-reply@localhost>}
   storage:
-    driver: ${STORAGE_DRIVER:local}          # local | s3
+    driver: ${STORAGE_DRIVER:local}          # local | s3 | gcs
     local-dir: ${STORAGE_LOCAL_DIR:./data/files}
     s3:
       bucket: ${S3_BUCKET:certificate-editor}
@@ -69,6 +69,9 @@ app:
       access-key: ${S3_ACCESS_KEY:}
       secret-key: ${S3_SECRET_KEY:}
       path-style: ${S3_PATH_STYLE:true}
+    gcs:                                     # Google Cloud Storage; credentials come from the runtime service account
+      bucket: ${GCS_BUCKET:}
+      project: ${GCS_PROJECT:}
   issue:
     worker-threads: ${ISSUE_WORKER_THREADS:2}
     max-batch-rows: ${MAX_BATCH_ROWS:2000}

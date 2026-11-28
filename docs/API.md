@@ -153,12 +153,45 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
   -d '{"reason": "Issued with a wrong date"}' "$CE/api/w/$WS/certificates/42/revoke"
 ```
 
+## Expiry, e-mail delivery and renewals
+
+```sh
+# Valid for 12 months (or "expiresOn": "2027-11-30"), and e-mailed to the recipient's address field.
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"templateId": 3, "values": {...}, "validityMonths": 12, "sendEmail": true}' "$CE/api/w/$WS/certificates"
+# Batches take the same options: {"templateId": 3, "rows": [...], "validityMonths": 12, "sendEmail": true}
+
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"email": "hr@example.com"}' "$CE/api/w/$WS/certificates/42/send"      # (re)send; omit email for the recipient's
+curl -H "Authorization: Bearer $KEY" "$CE/api/w/$WS/certificates/42/deliveries"  # QUEUED, SENT, FAILED (with reason) or LOGGED
+curl -X POST -H "Authorization: Bearer $KEY" "$CE/api/w/$WS/jobs/7/send"         # e-mail every unsent certificate of a batch
+
+# Renewals due in the next 60 days, as CSV whose first columns match the template's batch file.
+curl -H "Authorization: Bearer $KEY" -o renewals.csv "$CE/api/w/$WS/certificates/export.csv?templateId=3&expiringWithinDays=60"
+```
+
+`status` filters accept `ISSUED` (valid), `EXPIRED` and `REVOKED`. An expired certificate keeps its
+record and PDF; the verification page shows it as expired. Failed e-mails are retried three times
+with back-off. `LOGGED` means SMTP is not configured and the message went to the server log.
+
+## Batch approval
+
+With Settings → Batch approval on, `POST /jobs` returns `status: "PENDING_APPROVAL"` and owners are
+e-mailed. Nothing is issued until an owner (not the submitter) approves:
+
+```sh
+curl -H "Authorization: Bearer $KEY" "$CE/api/w/$WS/jobs/7/rows"                       # what will be issued
+curl -X POST -H "Content-Type: application/json" -d '{"note": "Checked"}' .../jobs/7/approve   # owner, web session
+curl -X POST -H "Content-Type: application/json" -d '{"note": "Wrong date"}' .../jobs/7/reject # reason required
+```
+
 ## Public verification (no key)
 
 ```sh
 curl "$CE/api/public/verify/K7Q2M9XW4RT8HB3D"
 # {"status":"ISSUED","certificateNo":"CERT-2026-00042","organization":{"name":"…"},"recipientName":"Priya Nair",
 #  "issuedOn":"2026-11-28","certificateType":"Bonafide Certificate","details":[{"label":"Class / course","value":"Class X"}]}
+# "status" is ISSUED, EXPIRED or REVOKED; "expiresOn" is present when the certificate expires.
 ```
 
 What is shown is controlled in Settings → Public verification and by each field's "Show when
@@ -175,7 +208,10 @@ verified" flag. When verification is off, this returns `404`.
 | GET/POST/PUT/DELETE | `/api/w/{ws}/recipients[/{id}]`, POST `/recipients/import`, POST `/files/parse` (CSV/XLSX → rows) | issuer (GET: any) |
 | POST | `/api/w/{ws}/certificates`, `/batches/validate`, `/jobs`, `/jobs/{id}/retry` | issuer |
 | POST | `/api/w/{ws}/certificates/{id}/revoke` | issuer, owner |
-| GET | `/api/w/{ws}/certificates[/{id}[/pdf]]`, `/jobs[/{id}[/zip]]` | any |
+| POST | `/api/w/{ws}/certificates/{id}/send`, `/jobs/{id}/send` | issuer |
+| POST | `/api/w/{ws}/jobs/{id}/approve`, `/jobs/{id}/reject` | owner (not the submitter, for approve) |
+| GET | `/api/w/{ws}/certificates[/{id}[/pdf\|/deliveries]]`, `/certificates/export.csv`, `/jobs[/{id}[/zip\|/rows]]` | any |
+| GET | `/api/w/{ws}/audit/export.csv` | owner |
 | GET/POST/DELETE | `/api/w/{ws}/assets[/{id}[/content]]` | editor (upload kind=upload: issuer) |
 | GET | `/api/public/verify/{code}` | public |
 

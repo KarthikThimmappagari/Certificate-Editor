@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { AlertTriangle, CheckCircle2, Download, Eye, FileDown, FileSpreadsheet, RefreshCw, Search, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Download, Eye, FileDown, FileSpreadsheet, Mail, RefreshCw, Search, Upload, X } from 'lucide-react';
 import { useWorkspace, can } from '../workspace.jsx';
 import { newKey, openBlob } from '../api.js';
 import { Empty, Modal, PageHead, Spinner, StatusBadge, errorText, useLoad } from '../components/ui.jsx';
@@ -36,17 +36,56 @@ export default function Issue() {
             </div>
           </div>
           {!templateId ? <p className="muted">Choose a template to continue.</p>
-            : mode === 'single' ? <Single key={templateId} templateId={templateId} /> : <Batch key={templateId} templateId={templateId} />}
+            : mode === 'single' ? <Single key={templateId} templateId={templateId} renewId={params.get('renew')} /> : <Batch key={templateId} templateId={templateId} />}
         </>
       )}
     </div>
   );
 }
 
+// ---------------------------------------------------------------------------- options
+
+/** Expiry and e-mail options shared by single and batch issuing. value: { validity, months, date, sendEmail } */
+export function IssueOptions({ value, onChange, batch, hasEmailField }) {
+  const set = (k, v) => onChange({ ...value, [k]: v });
+  return (
+    <div className="issue-options">
+      <label className="field"><span className="field-label">Expiry</span>
+        <div className="row-actions">
+          <select value={value.validity} onChange={(e) => set('validity', e.target.value)} aria-label="Expiry">
+            <option value="none">Does not expire</option>
+            <option value="months">Valid for a number of months</option>
+            {!batch && <option value="date">Valid until a date</option>}
+          </select>
+          {value.validity === 'months' && (
+            <select value={value.months} onChange={(e) => set('months', Number(e.target.value))} aria-label="Months">
+              {[1, 3, 6, 12, 18, 24, 36, 60].map((m) => <option key={m} value={m}>{m} month{m === 1 ? '' : 's'}</option>)}
+            </select>)}
+          {value.validity === 'date' && <input type="date" value={value.date} onChange={(e) => set('date', e.target.value)} aria-label="Expiry date" style={{ width: 'auto' }} />}
+        </div>
+      </label>
+      <label className="toggle" title={hasEmailField ? '' : 'This template has no e-mail field'}>
+        <input type="checkbox" checked={value.sendEmail} disabled={!hasEmailField} onChange={(e) => set('sendEmail', e.target.checked)} />
+        <Mail size={14} /> E-mail {batch ? 'each certificate to its recipient as it is issued' : 'the certificate to the recipient'}
+      </label>
+      <p className="muted small">Expired certificates show as expired on the verification page. Templates can print the date with <code>{'{{certificate.expiryDate}}'}</code>.</p>
+    </div>
+  );
+}
+
+const defaultOptions = { validity: 'none', months: 12, date: '', sendEmail: false };
+const optionPayload = (o) => ({
+  validityMonths: o.validity === 'months' ? o.months : undefined,
+  expiresOn: o.validity === 'date' && o.date ? o.date : undefined,
+  sendEmail: o.sendEmail || undefined,
+});
+const hasEmail = (fields) => (fields || []).some((f) => f.type === 'email' || f.key === 'recipientEmail');
+
 // ---------------------------------------------------------------------------- single
 
-function Single({ templateId }) {
+function Single({ templateId, renewId }) {
   const ws = useWorkspace();
+  const [opts, setOpts] = useState(defaultOptions);
   const [fields, setFields] = useState(null);
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
@@ -65,6 +104,17 @@ function Single({ templateId }) {
       const defaults = {};
       r.fields.forEach((f) => { if (f.defaultValue) defaults[f.key] = f.defaultValue; });
       setValues(defaults);
+      if (renewId) {
+        // Renewal: start from the earlier certificate's values (only fields this version still has).
+        ws.api.certificate(renewId).then((c) => {
+          const keys = new Set(r.fields.map((f) => f.key));
+          const v = { ...defaults };
+          Object.entries(c.values || {}).forEach(([k, val]) => { if (keys.has(k)) v[k] = val; });
+          setValues(v);
+          setOpts((o) => ({ ...o, validity: c.expiresOn ? 'months' : o.validity }));
+          toast(`Renewing ${c.certificateNo}: check the details, then issue.`);
+        }).catch(() => {});
+      }
     }).catch((e) => toast.error(errorText(e)));
     ws.api.assets().then(setAssets).catch(() => {});
   }, [ws.api, templateId]);
@@ -83,9 +133,10 @@ function Single({ templateId }) {
   const issue = async () => {
     setBusy(true); setErrors({});
     try {
-      const c = await ws.api.issue(Number(templateId), values, recipient?.id, key.current);
+      const c = await ws.api.issue(Number(templateId), values, recipient?.id, key.current, optionPayload(opts));
       setResult(c);
       toast.success(`Issued ${c.certificateNo}`);
+      if (c.emailSkipped) toast(c.emailSkipped, { icon: '✉️' });
     } catch (e) {
       if (e.details?.fields) setErrors(e.details.fields);
       toast.error(errorText(e), { duration: 6000 });
@@ -102,7 +153,9 @@ function Single({ templateId }) {
       <div className="card success-card">
         <CheckCircle2 size={36} className="ok-icon" />
         <h2>Certificate {result.certificateNo} issued</h2>
-        <p>For <b>{result.recipientName || '—'}</b> · {result.templateName} v{result.templateVersion}</p>
+        <p>For <b>{result.recipientName || '—'}</b> · {result.templateName} v{result.templateVersion}
+          {result.expiresOn && <> · valid until <b>{result.expiresOn}</b></>}</p>
+        {opts.sendEmail && !result.emailSkipped && <p className="muted small"><Mail size={13} /> Being e-mailed to {result.recipientEmail}. Delivery status is in the issuance history.</p>}
         <div className="row-actions" style={{ justifyContent: 'center' }}>
           <a className="btn primary" href={ws.api.certificatePdfUrl(result.id)}><Download size={14} /> Download PDF</a>
           <a className="btn" href={ws.api.certificatePdfUrl(result.id, true)} target="_blank" rel="noreferrer"><Eye size={14} /> Open</a>
@@ -117,6 +170,7 @@ function Single({ templateId }) {
       <div className="card">
         <RecipientPicker value={recipient} onChange={pickRecipient} />
         <DataForm fields={fields} values={values} onChange={setValues} errors={errors} api={ws.api} assets={assets} />
+        <IssueOptions value={opts} onChange={setOpts} hasEmailField={hasEmail(fields)} />
         <div className="row-actions" style={{ marginTop: 16 }}>
           <button type="button" className="btn" onClick={preview}><Eye size={14} /> Preview</button>
           <button type="button" className="btn primary" disabled={busy} onClick={issue}>{busy ? 'Issuing…' : 'Issue certificate'}</button>
@@ -181,6 +235,7 @@ function Batch({ templateId }) {
   const [editRow, setEditRow] = useState(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [previewHtml, setPreviewHtml] = useState(null);
+  const [opts, setOpts] = useState(defaultOptions);
   const jobKey = useRef(newKey());
 
   useEffect(() => { ws.api.publishedFields(templateId).then((r) => setFields(r.fields)).catch((e) => toast.error(errorText(e))); }, [ws.api, templateId]);
@@ -235,7 +290,7 @@ function Batch({ templateId }) {
     if (r.invalid) return toast.error(`${r.invalid} row(s) still have errors. Fix or exclude them first.`);
     setBusy(true);
     try {
-      const j = await ws.api.createJob(Number(templateId), active(rows).map((x) => ({ values: x.values })), jobKey.current);
+      const j = await ws.api.createJob(Number(templateId), active(rows).map((x) => ({ values: x.values })), jobKey.current, optionPayload(opts));
       setJob(j);
       setStep('run');
     } catch (e) {
@@ -243,11 +298,13 @@ function Batch({ templateId }) {
     } finally { setBusy(false); }
   };
 
+  const finished = job && (job.status?.startsWith('COMPLETED') || job.status === 'REJECTED');
+  const mailing = job?.delivery?.queued > 0;
   useEffect(() => {
-    if (step !== 'run' || !job || job.status?.startsWith('COMPLETED')) return undefined;
-    const t = setTimeout(() => ws.api.job(job.id).then(setJob).catch(() => {}), 1000);
+    if (step !== 'run' || !job || (finished && !mailing) || job.status === 'REJECTED') return undefined;
+    const t = setTimeout(() => ws.api.job(job.id).then(setJob).catch(() => {}), job.status === 'PENDING_APPROVAL' ? 4000 : 1000);
     return () => clearTimeout(t);
-  }, [step, job, ws.api]);
+  }, [step, job, finished, mailing, ws.api]);
 
   const reset = () => { jobKey.current = newKey(); setStep('upload'); setFile(null); setRows([]); setCheck(null); setJob(null); };
 
@@ -354,6 +411,8 @@ function Batch({ templateId }) {
               </tbody>
             </table>
           </div>
+          <IssueOptions value={opts} onChange={setOpts} batch hasEmailField={hasEmail(fields)} />
+          {ws.approval?.requireForBatches && <div className="alert warn small"><Clock size={14} /> This workspace requires approval: the batch waits for an owner to approve it before anything is issued.</div>}
           <div className="row-actions">
             <button type="button" className="btn ghost" onClick={() => setStep('map')}>Back to columns</button>
             <div className="spacer" />
@@ -366,21 +425,24 @@ function Batch({ templateId }) {
       {step === 'run' && job && (
         <div className="stack">
           <div className="row-actions"><h3 style={{ margin: 0 }}>Batch #{job.id}</h3><StatusBadge status={job.status} /></div>
+          {job.status === 'PENDING_APPROVAL' && <div className="alert warn"><Clock size={14} /> Waiting for an owner to approve this batch. Owners were e-mailed; nothing is issued until it is approved. You can leave this page.</div>}
+          {job.status === 'REJECTED' && <div className="alert error">Rejected{job.decidedByName ? ` by ${job.decidedByName}` : ''}: {job.decisionNote}. Nothing was issued.</div>}
           <div className="progress"><div style={{ width: `${Math.round(((job.succeeded + job.failed) / job.total) * 100)}%` }} />
             {job.failed > 0 && <div className="bad" style={{ width: `${Math.round((job.failed / job.total) * 100)}%` }} />}</div>
           <p>{job.succeeded} issued{job.failed ? `, ${job.failed} failed` : ''} of {job.total}.</p>
           {job.errors?.length > 0 && (
             <div className="alert error small">{job.errors.map((e) => <div key={e.rowIndex}>Row {e.rowIndex + 1}: {e.error}</div>)}</div>
           )}
+          <DeliverySummary job={job} onChange={setJob} />
           <div className="row-actions">
             {job.succeeded > 0 && job.status.startsWith('COMPLETED') && <a className="btn primary" href={ws.api.jobZipUrl(job.id)}><Download size={14} /> Download ZIP</a>}
             {job.failed > 0 && job.status.startsWith('COMPLETED') && (
               <button type="button" className="btn" onClick={async () => { try { setJob(await ws.api.retryJob(job.id)); } catch (e) { toast.error(errorText(e)); } }}>
                 <RefreshCw size={14} /> Retry failed rows</button>)}
             <Link className="btn" to={`/w/${ws.id}/history?job=${job.id}`}>View in history</Link>
-            {job.status.startsWith('COMPLETED') && <button type="button" className="btn ghost" onClick={reset}>New batch</button>}
+            {finished && <button type="button" className="btn ghost" onClick={reset}>New batch</button>}
           </div>
-          {!job.status.startsWith('COMPLETED') && <p className="muted small">You can leave this page; the batch continues on the server.</p>}
+          {!finished && job.status !== 'PENDING_APPROVAL' && <p className="muted small">You can leave this page; the batch continues on the server.</p>}
         </div>
       )}
 
@@ -396,6 +458,31 @@ function Batch({ templateId }) {
           <iframe title="Preview" className="preview-frame" sandbox="" srcDoc={previewHtml} />
         </Modal>
       )}
+    </div>
+  );
+}
+
+/** E-mail delivery counts for a batch, with "send" for certificates not sent yet. */
+export function DeliverySummary({ job, onChange }) {
+  const ws = useWorkspace();
+  const d = job.delivery;
+  if (!d || !job.status?.startsWith('COMPLETED')) return null;
+  const any = d.queued + d.sent + d.logged + d.failed > 0;
+  const send = async () => {
+    try { const s = await ws.api.sendJob(job.id); onChange({ ...job, delivery: s }); toast.success('E-mails queued'); } catch (e) { toast.error(errorText(e)); }
+  };
+  return (
+    <div className="delivery-summary">
+      <div className="row-actions">
+        <Mail size={14} />
+        {any ? <span className="small">
+          {d.sent > 0 && <>{d.sent} sent · </>}{d.logged > 0 && <>{d.logged} logged (SMTP not configured) · </>}
+          {d.queued > 0 && <>{d.queued} sending · </>}{d.failed > 0 && <span className="text-error">{d.failed} failed · </span>}
+          {d.noEmail} without an e-mail address</span>
+          : <span className="small muted">Not e-mailed.</span>}
+        {can(ws, 'ISSUE') && <button type="button" className="btn small" onClick={send}><Mail size={13} /> {any ? 'Send unsent' : 'E-mail certificates'}</button>}
+      </div>
+      {d.failures?.length > 0 && <div className="alert error small">{d.failures.map((f) => <div key={f.certificateNo}>{f.certificateNo} → {f.email}: {f.error}</div>)}</div>}
     </div>
   );
 }

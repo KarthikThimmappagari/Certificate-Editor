@@ -5,6 +5,7 @@ public enum Perm {
     DESIGN("edit or publish templates"),
     ISSUE("issue certificates or manage recipients"),
     REVOKE("revoke certificates"),
+    APPROVE("approve or reject batches before they are issued"),
     MANAGE("change workspace settings, members or API keys");
 
     public final String description;

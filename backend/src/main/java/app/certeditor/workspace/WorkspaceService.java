@@ -66,11 +66,18 @@ public class WorkspaceService {
         return Map.of("id", id, "name", n, "role", "OWNER");
     }
 
+    public static final List<String> SECTIONS = List.of("branding", "numbering", "verification", "approval", "delivery");
+    public static final String DEFAULT_SUBJECT = "Your certificate from {{org}}";
+    public static final String DEFAULT_MESSAGE = "Dear {{name}},\n\nPlease find attached your certificate {{certificateNo}} ({{certificateType}}).\n"
+            + "Anyone can check that it is genuine at {{verifyUrl}}\n\nRegards,\n{{org}}";
+
     static Map<String, Object> defaultSettings(String name) {
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("branding", new LinkedHashMap<>(Map.of("orgName", name, "primaryColor", "#1f3a93", "address", "", "website", "", "email", "", "phone", "")));
         s.put("numbering", new LinkedHashMap<>(Map.of("prefix", "CERT-", "includeYear", true, "padding", 5)));
         s.put("verification", new LinkedHashMap<>(Map.of("enabled", true, "showRecipientName", true, "showIssueDate", true, "showTemplateName", true)));
+        s.put("approval", new LinkedHashMap<>(Map.of("requireForBatches", false)));
+        s.put("delivery", new LinkedHashMap<>(Map.of("subject", DEFAULT_SUBJECT, "message", DEFAULT_MESSAGE, "attachPdf", true)));
         return s;
     }
 
@@ -80,7 +87,7 @@ public class WorkspaceService {
         Map<String, Object> row = jdbc.queryForMap("SELECT name, settings, logo_asset_id FROM workspaces WHERE id = ?", workspaceId);
         Map<String, Object> stored = Json.map((String) row.get("settings"));
         Map<String, Object> merged = defaultSettings((String) row.get("name"));
-        for (String section : List.of("branding", "numbering", "verification")) {
+        for (String section : SECTIONS) {
             if (stored.get(section) instanceof Map<?, ?> m) ((Map<String, Object>) merged.get(section)).putAll((Map<String, Object>) m);
         }
         merged.put("name", row.get("name"));
@@ -94,7 +101,7 @@ public class WorkspaceService {
         String name = input.get("name") instanceof String s && !s.isBlank() ? s.trim() : (String) cur.get("name");
         if (name.length() > 120) throw ApiException.invalid("The workspace name is too long.", Map.of("name", "too_long"));
         Map<String, Object> next = new LinkedHashMap<>();
-        for (String section : List.of("branding", "numbering", "verification")) {
+        for (String section : SECTIONS) {
             Map<String, Object> merged = new LinkedHashMap<>((Map<String, Object>) cur.get(section));
             if (input.get(section) instanceof Map<?, ?> m) {
                 for (Map.Entry<?, ?> e : m.entrySet()) {
@@ -123,6 +130,15 @@ public class WorkspaceService {
         numbering.put("includeYear", Boolean.TRUE.equals(numbering.get("includeYear")));
         Map<String, Object> verification = (Map<String, Object>) next.get("verification");
         verification.replaceAll((k, v) -> Boolean.TRUE.equals(v));
+        ((Map<String, Object>) next.get("approval")).replaceAll((k, v) -> Boolean.TRUE.equals(v));
+        Map<String, Object> delivery = (Map<String, Object>) next.get("delivery");
+        String subject = delivery.get("subject") == null ? "" : delivery.get("subject").toString().trim();
+        String message = delivery.get("message") == null ? "" : delivery.get("message").toString().trim();
+        if (subject.isEmpty() || subject.length() > 200) throw ApiException.invalid("The e-mail subject must be 1-200 characters.", Map.of("subject", "invalid"));
+        if (message.isEmpty() || message.length() > 4000) throw ApiException.invalid("The e-mail message must be 1-4000 characters.", Map.of("message", "invalid"));
+        delivery.put("subject", subject);
+        delivery.put("message", message);
+        delivery.put("attachPdf", !Boolean.FALSE.equals(delivery.get("attachPdf")));
 
         jdbc.update("UPDATE workspaces SET name = ?, settings = ? WHERE id = ?", name, Json.write(next), workspaceId);
         audit.log(workspaceId, actor, "settings.update", "workspace:" + workspaceId, null);
@@ -270,7 +286,22 @@ public class WorkspaceService {
     }
 
     public List<Map<String, Object>> auditLog(long workspaceId) {
+        return auditLog(workspaceId, 200);
+    }
+
+    public List<Map<String, Object>> auditLog(long workspaceId, int limit) {
         return jdbc.queryForList("SELECT actor, action, target, detail, created_at FROM audit_log WHERE workspace_id = ? "
-                + "ORDER BY id DESC LIMIT 200", workspaceId);
+                + "ORDER BY id DESC LIMIT " + Math.max(1, Math.min(limit, 50000)), workspaceId);
+    }
+
+    /** E-mail addresses of members who hold a permission (used for approval notices). */
+    public List<String> emailsWith(long workspaceId, Perm perm) {
+        return jdbc.queryForList("SELECT u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = ?", workspaceId)
+                .stream().filter(r -> Role.parse((String) r.get("role")).can(perm)).map(r -> (String) r.get("email")).toList();
+    }
+
+    public String userEmail(Long userId) {
+        if (userId == null) return null;
+        return jdbc.queryForList("SELECT email FROM users WHERE id = ?", String.class, userId).stream().findFirst().orElse(null);
     }
 }

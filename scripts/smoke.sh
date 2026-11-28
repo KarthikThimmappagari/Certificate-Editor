@@ -77,6 +77,27 @@ CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/verify/$CODEV")
 req owner POST "/api/w/$WS/certificates/$CID/revoke" '{"reason":"smoke test"}'; expect 200 "revokes with a reason"
 CODE=$(curl -s -o "$TMP/out" -w '%{http_code}' "$BASE/api/public/verify/$CODEV"); [ "$(json 'd["status"]')" = "REVOKED" ] || fail "revoked status"; pass "verification shows revoked"
 
+# First-release features: expiry, e-mail delivery, approval, exports.
+BODY="{\"templateId\":$TID,\"values\":{\"recipientName\":\"Cy Expiry\",\"eventName\":\"Smoke Fest\",\"eventDate\":\"2026-11-28\",\"teamName\":\"C\"},\"validityMonths\":12}"
+req owner POST "/api/w/$WS/certificates" "$BODY" -H "Idempotency-Key: exp-$RUN"; expect 201 "issues a certificate valid for 12 months"
+EID=$(json 'd["id"]'); [ "$(json 'd.get("expiresOn","")')" != "" ] || fail "expiry date set"
+req owner GET "/api/w/$WS/certificates?expiringWithinDays=400"; expect 200 "lists renewals due"
+[ "$(json 'd["total"]')" -ge 1 ] || fail "renewal listed"
+req owner POST "/api/w/$WS/certificates/$EID/send" '{"email":"smoke-recipient@example.com"}'; expect 200 "queues a certificate e-mail"
+for i in $(seq 1 30); do req owner GET "/api/w/$WS/certificates/$EID/deliveries"; S=$(json 'd[0]["status"]'); [[ $S == SENT || $S == LOGGED || $S == FAILED ]] && break; sleep 1; done
+[[ $S == SENT || $S == LOGGED ]] || { cat "$TMP/out"; fail "e-mail delivered ($S)"; }; pass "e-mail delivery recorded ($S)"
+req owner GET "/api/w/$WS/certificates/export.csv?templateId=$TID"; expect 200 "exports certificates as CSV"
+head -c 400 "$TMP/out" | grep -q "Certificate number" || fail "CSV header"
+req owner GET "/api/w/$WS/audit/export.csv"; expect 200 "exports the activity log"
+req owner PUT "/api/w/$WS/settings" '{"approval":{"requireForBatches":true}}'; expect 200 "turns on batch approval"
+ROWS='[{"values":{"recipientName":"Di","eventName":"Smoke Fest","eventDate":"2026-11-28","teamName":"D"}}]'
+req owner POST "/api/w/$WS/jobs" "{\"templateId\":$TID,\"rows\":$ROWS}" -H "Idempotency-Key: appr-$RUN"; expect 202 "batch waits for approval"
+AJID=$(json 'd["id"]'); [ "$(json 'd["status"]')" = "PENDING_APPROVAL" ] || fail "pending approval"
+req owner POST "/api/w/$WS/jobs/$AJID/approve" '{}'; expect 403 "submitter cannot approve own batch"
+req editor POST "/api/w/$WS/jobs/$AJID/approve" '{}'; expect 403 "editor cannot approve"
+req owner POST "/api/w/$WS/jobs/$AJID/reject" '{"note":"smoke test"}'; expect 200 "rejects the batch"
+req owner PUT "/api/w/$WS/settings" '{"approval":{"requireForBatches":false}}'; expect 200 "turns off batch approval"
+
 req other POST /api/auth/signup "{\"name\":\"Other\",\"email\":\"smoke-other-$RUN@example.com\",\"password\":\"smoke-pass-123\"}"; expect 200 "second account"
 req other GET "/api/w/$WS/certificates/$CID/pdf"; expect 404 "other workspace cannot read the PDF"
 req other GET "/api/w/$WS/templates"; expect 404 "other workspace cannot list templates"

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Copy, KeyRound, Trash2, Upload } from 'lucide-react';
+import { Copy, Download, KeyRound, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { useWorkspace, can } from '../workspace.jsx';
 import { PageHead, Spinner, confirmDialog, errorText, fmtDate, useLoad } from '../components/ui.jsx';
 
 const ROLES = [
-  { value: 'OWNER', label: 'Owner', hint: 'everything, including branding, members and settings' },
+  { value: 'OWNER', label: 'Owner', hint: 'everything, including branding, members, settings and approving batches' },
   { value: 'EDITOR', label: 'Editor', hint: 'designs and publishes templates' },
   { value: 'ISSUER', label: 'Issuer', hint: 'manages recipients, issues and revokes certificates' },
   { value: 'VIEWER', label: 'Viewer', hint: 'read-only: templates, history and downloads' },
@@ -22,6 +22,8 @@ export default function Settings() {
       <Branding manage={manage} />
       <Numbering manage={manage} />
       <Verification manage={manage} />
+      <Approval manage={manage} />
+      <Delivery manage={manage} />
       <Members manage={manage} />
       {manage && <ApiKeys />}
       {manage && <AuditLog />}
@@ -108,6 +110,38 @@ function Verification({ manage }) {
         <p className="muted small" style={{ gridColumn: '1/-1' }}>Other details appear only for template fields marked "Show when verified". E-mail addresses, PDFs and revocation reasons are never shown.</p>
       </div>
       {manage && <button type="button" className="btn primary" onClick={() => save()}>Save verification</button>}
+    </Section>
+  );
+}
+
+function Approval({ manage }) {
+  const [a, setA, save] = useDraft('approval');
+  return (
+    <Section title="Batch approval" sub="Require a second person to check a batch before any certificate in it is issued.">
+      <label className="toggle"><input type="checkbox" checked={!!a.requireForBatches} disabled={!manage}
+        onChange={(e) => setA({ ...a, requireForBatches: e.target.checked })} /> Batches wait for an owner's approval before issuing</label>
+      <p className="muted small">Owners are e-mailed when a batch is submitted and review it under History → Batches. The person who submitted a batch cannot approve it,
+        so turn this on when the workspace has at least two owners, or issuers who submit and owners who approve. Single certificates are issued straight away.</p>
+      {manage && <button type="button" className="btn primary" onClick={() => save()}>Save approval</button>}
+    </Section>
+  );
+}
+
+function Delivery({ manage }) {
+  const [d, setD, save] = useDraft('delivery');
+  return (
+    <Section title="Certificate e-mails" sub="The message sent when a certificate is e-mailed to its recipient. It comes from your organisation name; replies go to the branding e-mail.">
+      <div className="stack">
+        <label className="field"><span className="field-label">Subject</span>
+          <input value={d.subject || ''} disabled={!manage} maxLength={200} onChange={(e) => setD({ ...d, subject: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Message</span>
+          <textarea rows={7} value={d.message || ''} disabled={!manage} maxLength={4000} onChange={(e) => setD({ ...d, message: e.target.value })} /></label>
+        <p className="muted small">Placeholders: <code>{'{{name}}'}</code> <code>{'{{certificateNo}}'}</code> <code>{'{{certificateType}}'}</code> <code>{'{{org}}'}</code> <code>{'{{verifyUrl}}'}</code>.
+          Lines with the verification link are left out when verification is off.</p>
+        <label className="toggle"><input type="checkbox" checked={d.attachPdf !== false} disabled={!manage}
+          onChange={(e) => setD({ ...d, attachPdf: e.target.checked })} /> Attach the PDF</label>
+      </div>
+      {manage && <button type="button" className="btn primary" onClick={() => save()}>Save e-mail</button>}
     </Section>
   );
 }
@@ -209,7 +243,8 @@ function AuditLog() {
   const ws = useWorkspace();
   const { data } = useLoad(() => ws.api.audit(), [ws.id]);
   return (
-    <Section title="Activity" sub="Recent publishing, issuing, revocation and membership changes.">
+    <Section title="Activity" sub="Recent publishing, issuing, approvals, e-mails, revocation and membership changes.">
+      <a className="btn small" href={ws.api.auditCsvUrl()} style={{ marginBottom: 8 }}><Download size={13} /> Export full activity log (CSV)</a>
       {!data ? <Spinner /> : (
         <div className="table-scroll" style={{ maxHeight: 320 }}>
           <table className="table small"><tbody>{data.map((a, i) => (

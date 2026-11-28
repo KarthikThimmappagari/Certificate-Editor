@@ -15,7 +15,7 @@ public final class Rows {
 
     public static Map<String, Object> out(Map<String, Object> row) {
         Map<String, Object> m = new LinkedHashMap<>();
-        row.forEach((k, v) -> m.put(camel(k), v instanceof Timestamp t ? Times.iso(t) : v));
+        row.forEach((k, v) -> m.put(camel(k), v instanceof Timestamp t ? Times.iso(t) : v instanceof java.sql.Date d ? d.toString() : v));
         return m;
     }
 

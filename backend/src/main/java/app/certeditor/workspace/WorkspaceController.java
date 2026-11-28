@@ -137,6 +137,21 @@ public class WorkspaceController {
         return Rows.out(workspaces.auditLog(ws));
     }
 
+    @GetMapping("/api/w/{ws}/audit/export.csv")
+    public void auditExport(Actor actor, @PathVariable long ws, jakarta.servlet.http.HttpServletResponse res) throws IOException {
+        access.require(actor, ws, Perm.MANAGE);
+        res.setContentType("text/csv;charset=UTF-8");
+        res.setHeader("Content-Disposition", "attachment; filename=\"activity.csv\"");
+        java.io.Writer w = new java.io.OutputStreamWriter(res.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8);
+        w.write('\uFEFF');
+        app.certeditor.common.Csv.row(w, List.of("time", "actor", "action", "target", "detail"));
+        for (Map<String, Object> a : workspaces.auditLog(ws, 50000)) {
+            app.certeditor.common.Csv.row(w, java.util.Arrays.asList(app.certeditor.common.Times.iso((java.sql.Timestamp) a.get("created_at")),
+                    a.get("actor"), a.get("action"), a.get("target"), a.get("detail")));
+        }
+        w.flush();
+    }
+
     // Invitations are opened from an e-mailed link: describing one needs no sign-in, accepting does.
     @GetMapping("/api/invitations/{token}")
     public Map<String, Object> describeInvitation(@PathVariable String token) {

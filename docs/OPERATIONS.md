@@ -18,7 +18,7 @@ All settings are environment variables; see `.env.example`.
 ## Local setup
 
 ```sh
-# Option A: everything in Docker (PostgreSQL, MinIO, Mailpit)
+# Option A: everything in Docker (PostgreSQL, SeaweedFS, Mailpit)
 docker compose up --build
 open http://localhost:8090            # app
 open http://localhost:8025            # caught e-mails (reset and invitation links)
@@ -26,8 +26,10 @@ open http://localhost:8025            # caught e-mails (reset and invitation lin
 # Option B: no Docker (H2 + local files)
 cd frontend && npm ci && npm run build && cd ..
 cd backend && ./gradlew bootJar && java -jar build/libs/certificate-editor.jar
-# For front-end work with hot reload, also run: cd frontend && npm run dev  (http://localhost:5173, proxies /api)
+# For front-end work with hot reload, run from the repo root in another terminal:
+# cd frontend && npm run dev  (http://localhost:5173, proxies /api)
 
+# From the repo root, in another terminal:
 ./scripts/smoke.sh http://localhost:8090   # end-to-end check of the main workflow
 ```
 

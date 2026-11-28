@@ -20,6 +20,8 @@ Without Docker: `cd frontend && npm ci && npm run build`, then
 `cd backend && ./gradlew bootJar && java -jar build/libs/certificate-editor.jar` (H2 database and
 files under `./data`). Requires Java 17 and Node 20.19+.
 
+- Local setup and Google Cloud release checklist: [docs/LOCAL_AND_GCP.md](docs/LOCAL_AND_GCP.md)
+- Production on Google Cloud (scripts + runbook): [docs/GCP_DEPLOY.md](docs/GCP_DEPLOY.md)
 - Deploying, backups, rollback, configuration: [docs/OPERATIONS.md](docs/OPERATIONS.md)
 - API with request examples: [docs/API.md](docs/API.md)
 - Sample inputs: [samples/](samples) (`batch-participation.csv` has deliberate errors and a duplicate
@@ -36,7 +38,11 @@ files under `./data`). Requires Java 17 and Node 20.19+.
 | Testing | Test data lives with the draft (never issued). Presets for long values and blank optional fields; live HTML preview and PDF preview marked PREVIEW, with no number assigned. |
 | Issuing | Single (manual or from a saved recipient, editable), batch from CSV/XLSX with column mapping, per-row errors, duplicate detection (within the file and against past issues), inline correction, preview of any row, background processing with progress and partial-failure retry, ZIP download. Idempotency keys make every issue request safe to retry. |
 | Records | Workspace-scoped sequential numbers (`CERT-2026-00042`, prefix configurable), exact template version, normalised values and the PDF stored at issue; reprints return the original bytes; search by number/name/e-mail/template/status/date. |
-| Verification | Optional QR code → public page with valid/revoked status and only the details the workspace discloses. Revocation needs a recorded reason. |
+| Verification | Optional QR code → public page with valid/expired/revoked status and only the details the workspace discloses. Revocation needs a recorded reason. Scan counts per certificate. |
+| Expiry & renewals | Validity in months or an end date per certificate or batch (`{{certificate.expiryDate}}` in templates); "expiring in 30/60/90 days" filter; one-click renew; expired certificates are not flagged as duplicates when re-issued. |
+| E-mail delivery | Send a certificate (PDF attached) on issue, per batch, or again to any address; editable subject/message with placeholders; queued in the database, retried with back-off, and every attempt recorded (sent / failed with reason). |
+| Approval | Optional per workspace: batches wait in "pending approval" until an owner other than the submitter approves; owners are e-mailed; rejections need a reason. |
+| Exports | Certificates as CSV (any filter; field columns first so renewals can be uploaded again as a batch) and the full activity log as CSV. Formula injection is neutralised. |
 | API | Bearer API keys per workspace with a role; same endpoints and validation as the web app. |
 
 ## Architecture

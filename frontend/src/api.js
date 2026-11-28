@@ -75,6 +75,7 @@ export const wsApi = (ws) => {
     createApiKey: (name, role) => http.post(`${b}/api-keys`, { name, role }),
     revokeApiKey: (id) => http.del(`${b}/api-keys/${id}`),
     audit: () => http.get(`${b}/audit`),
+    auditCsvUrl: () => `/api${b}/audit/export.csv`,
 
     assets: () => http.get(`${b}/assets`),
     uploadAsset: (file, name, kind = 'library') => http.post(`${b}/assets`, uploadForm(file, { name, kind })),
@@ -105,10 +106,14 @@ export const wsApi = (ws) => {
     importRecipients: (rows) => http.post(`${b}/recipients/import`, { rows }),
     parseFile: (file) => http.post(`${b}/files/parse`, uploadForm(file)),
 
-    issue: (templateId, values, recipientId, key) =>
-      http.post(`${b}/certificates`, { templateId, values, recipientId }, { headers: { 'Idempotency-Key': key } }),
+    issue: (templateId, values, recipientId, key, opts = {}) =>
+      http.post(`${b}/certificates`, { templateId, values, recipientId, ...opts }, { headers: { 'Idempotency-Key': key } }),
     validateBatch: (templateId, rows) => http.post(`${b}/batches/validate`, { templateId, rows }),
-    createJob: (templateId, rows, key) => http.post(`${b}/jobs`, { templateId, rows }, { headers: { 'Idempotency-Key': key } }),
+    createJob: (templateId, rows, key, opts = {}) => http.post(`${b}/jobs`, { templateId, rows, ...opts }, { headers: { 'Idempotency-Key': key } }),
+    jobRows: (id) => http.get(`${b}/jobs/${id}/rows`),
+    approveJob: (id, note) => http.post(`${b}/jobs/${id}/approve`, { note }),
+    rejectJob: (id, note) => http.post(`${b}/jobs/${id}/reject`, { note }),
+    sendJob: (id) => http.post(`${b}/jobs/${id}/send`),
     jobs: () => http.get(`${b}/jobs`),
     job: (id) => http.get(`${b}/jobs/${id}`),
     retryJob: (id) => http.post(`${b}/jobs/${id}/retry`),
@@ -117,6 +122,9 @@ export const wsApi = (ws) => {
     certificate: (id) => http.get(`${b}/certificates/${id}`),
     certificatePdfUrl: (id, inline) => `/api${b}/certificates/${id}/pdf${inline ? '?inline=true' : ''}`,
     revoke: (id, reason) => http.post(`${b}/certificates/${id}/revoke`, { reason }),
+    send: (id, email) => http.post(`${b}/certificates/${id}/send`, { email: email || null }),
+    deliveries: (id) => http.get(`${b}/certificates/${id}/deliveries`),
+    certificatesCsvUrl: (params) => `/api${b}/certificates/export.csv${qs(params)}`,
   };
 };
 

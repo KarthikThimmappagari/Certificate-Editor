@@ -4,7 +4,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * OWNER: everything, including branding, members, settings and API keys.
+ * OWNER: everything, including branding, members, settings, API keys and batch approval.
  * EDITOR: designs, previews and publishes templates.
  * ISSUER: manages recipients, issues, downloads and revokes certificates.
  * VIEWER: read-only (templates, history, downloads).

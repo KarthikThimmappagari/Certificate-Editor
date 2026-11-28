@@ -11,3 +11,4 @@ deploy/.env
 .DS_Store
 .idea/
 .vscode/
+deploy/gcp/config.env

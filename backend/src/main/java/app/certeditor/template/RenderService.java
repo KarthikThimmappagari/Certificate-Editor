@@ -32,7 +32,9 @@ public class RenderService {
     public record Compiled(String html, String css, PageSpec page) { }
 
     /** What is printed about the certificate itself. Null number = draft preview. */
-    public record CertInfo(String number, LocalDate issueDate, String verifyCode) { }
+    public record CertInfo(String number, LocalDate issueDate, String verifyCode, LocalDate expiresOn) {
+        public CertInfo(String number, LocalDate issueDate, String verifyCode) { this(number, issueDate, verifyCode, null); }
+    }
 
     private static final String PREVIEW_MARK = "<div style=\"position:absolute;left:0;right:0;top:42%;text-align:center;"
             + "font:bold 64px Arial,sans-serif;color:#d0021b;opacity:0.13;letter-spacing:8px;z-index:9\">PREVIEW</div>";
@@ -119,6 +121,8 @@ public class RenderService {
         c.put("number", preview ? "PREVIEW-00000" : cert.number());
         c.put("issueDate", date.toString());
         c.put("preview", preview);
+        // Templates can print {{certificate.expiryDate}}; empty when the certificate does not expire.
+        c.put("expiryDate", cert == null || cert.expiresOn() == null ? "" : cert.expiresOn().toString());
         if (Boolean.TRUE.equals(verification.get("enabled"))) {
             c.put("verifyUrl", verifyUrl(preview ? "PREVIEW" : cert.verifyCode()));
         }

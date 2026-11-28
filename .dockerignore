@@ -7,3 +7,4 @@ data
 .git
 *.log
 .env
+deploy/gcp/config.env

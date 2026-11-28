@@ -82,7 +82,8 @@ export function PageHead({ title, sub, children }) {
 }
 
 export function StatusBadge({ status }) {
-  const map = { ISSUED: 'live', REVOKED: 'danger', COMPLETED: 'live', COMPLETED_WITH_ERRORS: 'draft', RUNNING: 'info', QUEUED: 'info' };
+  const map = { ISSUED: 'live', REVOKED: 'danger', EXPIRED: 'draft', COMPLETED: 'live', COMPLETED_WITH_ERRORS: 'draft', RUNNING: 'info', QUEUED: 'info',
+    PENDING_APPROVAL: 'draft', REJECTED: 'danger', SENT: 'live', LOGGED: 'info', SENDING: 'info', FAILED: 'danger' };
   return <span className={`badge ${map[status] || ''}`}>{String(status || '').replaceAll('_', ' ').toLowerCase()}</span>;
 }
 
